@@ -11,7 +11,8 @@ export interface SeedPattern extends ShowcasePattern {
  * Purple's safe Strudel surface and exercised against the real engine in
  * packages/ui/src/strudel-examples.test.ts. scripts/seed-patterns.mjs turns
  * the list into the migration that loads it into D1. Append only: gallery
- * order and the stored ids both follow from position and title.
+ * order and the stored ids both follow from position and title. A piece that
+ * comes out of the list goes into RETIRED_SEED_TITLES, which deletes its row.
  */
 export const SEED_PATTERNS: readonly SeedPattern[] = [
   {
@@ -183,33 +184,6 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
 ).cpm(70/4)`,
   },
   {
-    title: "Desk Lamp",
-    mood: "focus",
-    code: `stack(
-  note("<[c3,g3] [a2,e3] [f2,c3] [g2,d3]>/2").s("sine").attack(.4).release(1.6).gain(.5).room(.5),
-  n("0 ~ 4 ~ 2 ~ 4 ~".add("<0 0 -2 -1>/2")).scale("C4:major:pentatonic").s("triangle").decay(.3).sustain(0).gain(.35).delay(".3:.375:.4"),
-  s("sbd ~ ~ ~").gain(.35).lpf(200)
-).cpm(72/4)`,
-  },
-  {
-    title: "Slow Clock",
-    mood: "focus",
-    code: `stack(
-  note("c2*4").s("sine").decay(.25).sustain(0).gain(.5).lpf(300),
-  note("<[e3,g3,b3] [d3,g3,a3]>/4").s("triangle").attack(1).release(2).gain(.3).lpf(sine.rangex(500, 1400).slow(32)).room(.6),
-  s("hh*8").bank("RolandTR707").gain("[.08 .2]*4").hpf(6000)
-).cpm(80/4)`,
-  },
-  {
-    title: "Paper Boats",
-    mood: "focus",
-    code: `stack(
-  n("0 2 4 7 4 2 <5 4> 2").scale("D4:minor:pentatonic").s("sine").fm(1.5).fmh(3).decay(.35).sustain(0).gain(.4).room(.4).pan(sine.range(.35, .65).slow(8)),
-  note("<d2 d2 bb1 c2>/2").s("triangle").attack(.2).release(1.2).gain(.5).lpf(500),
-  s("~ rim ~ ~").bank("RolandTR808").gain(.2).room(.5)
-).cpm(66/4)`,
-  },
-  {
     title: "Long Division",
     mood: "focus",
     code: `stack(
@@ -361,3 +335,9 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
 ).cpm(88/4)`,
   },
 ];
+
+/**
+ * Seeds cut from the gallery. The migration deletes their rows, so a title
+ * stays here for good and is never used for a seed again.
+ */
+export const RETIRED_SEED_TITLES: readonly string[] = ["Desk Lamp", "Slow Clock", "Paper Boats"];

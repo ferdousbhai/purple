@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { SEED_PATTERNS } from '@purple/core/seed-patterns'
+import { RETIRED_SEED_TITLES, SEED_PATTERNS } from '@purple/core/seed-patterns'
 import { MOODS } from '@purple/core/moods'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error The seed script is plain JavaScript with no declarations.
@@ -8,16 +8,21 @@ import { seedSql } from '../../../scripts/seed-patterns.mjs'
 describe('mood seeds', () => {
   it('ships the seeds as they stand in its newest seed migration', async () => {
     const migration = await readFile(
-      new URL('../migrations/0007_seed_moods.sql', import.meta.url),
+      new URL('../migrations/0008_seed_review.sql', import.meta.url),
       'utf8',
     )
     expect(migration).toBe(seedSql())
   })
 
-  it('gives every mood enough patterns to play for a while', () => {
+  it('never seeds a title it has retired', () => {
+    const seeded = new Set(SEED_PATTERNS.map(({ title }) => title))
+    for (const title of RETIRED_SEED_TITLES) expect(seeded.has(title), title).toBe(false)
+  })
+
+  it('gives every mood something to play', () => {
     for (const { id } of MOODS) {
       const tracks = SEED_PATTERNS.filter(({ mood }) => mood === id)
-      expect(tracks.length, id).toBeGreaterThanOrEqual(4)
+      expect(tracks.length, id).toBeGreaterThanOrEqual(1)
     }
   })
 

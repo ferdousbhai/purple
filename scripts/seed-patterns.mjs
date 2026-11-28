@@ -1,12 +1,13 @@
 // Writes the migration that loads SEED_PATTERNS into shared_patterns:
 //   node scripts/seed-patterns.mjs > apps/web/migrations/<next>_seed_<what>.sql
 // Ids derive from titles, so a row that is already there keeps its votes and
-// date and takes the seed's code and mood. A test holds the newest seed
+// date and takes the seed's code and mood, and a retired seed's row is deleted
+// along with its votes. A test holds the newest seed
 // migration to this output; applied migrations are history and stay as they
 // are, so a change to the seeds always goes out as a new one.
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { SEED_PATTERNS } from "../packages/core/src/seed-patterns.ts";
+import { RETIRED_SEED_TITLES, SEED_PATTERNS } from "../packages/core/src/seed-patterns.ts";
 
 const MINUTE_MS = 60_000;
 /** Fixed so the migration is the same bytes on every run: 2026-11-28 UTC. */
@@ -27,10 +28,12 @@ export function seedSql() {
     const createdAt = SEEDED_AT - index * MINUTE_MS;
     return `(${[shareId(title), title, code, "Purple", mood, createdAt].map(sql).join(", ")})`;
   });
+  const retired = RETIRED_SEED_TITLES.map((title) => sql(shareId(title))).join(", ");
   return (
     "INSERT INTO shared_patterns (id, title, code, handle, mood, created_at) VALUES\n" +
     `${rows.join(",\n")}\n` +
-    "ON CONFLICT (id) DO UPDATE SET code = excluded.code, mood = excluded.mood;\n"
+    "ON CONFLICT (id) DO UPDATE SET code = excluded.code, mood = excluded.mood;\n" +
+    (retired ? `\nDELETE FROM shared_patterns WHERE handle = 'Purple' AND id IN (${retired});\n` : "")
   );
 }
 
