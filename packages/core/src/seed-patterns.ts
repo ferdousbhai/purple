@@ -16,15 +16,6 @@ export interface SeedPattern extends ShowcasePattern {
  */
 export const SEED_PATTERNS: readonly SeedPattern[] = [
   {
-    title: "First Light",
-    mood: "ambient",
-    code: `stack(
-  note("<[c3,e3,g3,b3] [a2,e3,g3,c4] [f2,c3,e3,a3] [g2,d3,f3,b3]>/2").s("sawtooth").lpf(sine.rangex(300, 1400).slow(16)).attack(1.5).release(3).gain(.35).room(.8).roomsize(6),
-  note("<c5 e5 g5 b5 a5 g5>/3").s("triangle").delay(".6:.375:.6").gain(.3).pan(sine.range(.2, .8).slow(7)),
-  s("birds:2").slow(4).gain(.25).room(.9)
-).cpm(60/4)`,
-  },
-  {
     title: "Warehouse 4AM",
     mood: "energy",
     code: `stack(
@@ -46,16 +37,6 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
 ).cpm(118/4)`,
   },
   {
-    title: "Dub Echo Chamber",
-    mood: "lofi",
-    code: `stack(
-  s("bd ~ ~ ~ bd ~ ~ ~, ~ ~ sd ~ ~ ~ sd ~").bank("RolandTR808").gain(.9),
-  s("~ hh ~ hh").bank("RolandTR808").gain(.4).delay(".4:.33:.6"),
-  note("<[g1 ~ ~ g1] [bb1 ~ f1 ~]>").s("bass2").lpf(400).gain(.9),
-  chord("<Gm7 Gm7 F7 Gm7>").voicing().s("piano").struct("~ x ~ x").delay(".6:.375:.7").gain(.45).room(.5)
-).cpm(75/4)`,
-  },
-  {
     title: "Amen Sunrise",
     mood: "energy",
     code: `stack(
@@ -64,26 +45,6 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
   note("<g1 g1 [g1 bb1] f1>").s("jungbass:3").lpf(300).gain(.9).clip(.8),
   note("<[g3,bb3,d4] [f3,a3,c4]>/2").s("pad").attack(.5).release(2).gain(.3).room(.7).hpf(400)
 ).cpm(165/4)`,
-  },
-  {
-    title: "Acid Corridor",
-    mood: "energy",
-    code: `stack(
-  s("bd*4, [~ oh]*2").bank("RolandTR808").gain(.85),
-  s("hh*8").bank("RolandTR808").gain("[.4 .7]*4").cut(1),
-  n("0 [0 7] 3 0 [5 0] 3 [0 12] 0".add("<0 0 3 -2>")).scale("A1:minor").s("sawtooth").lpf(sine.rangex(200, 2500).slow(8)).lpenv(4).lpq(9).ftype("ladder").decay(.12).sustain(.1).gain(.65).sometimes(x => x.add(note(12)))
-).cpm(128/4)`,
-  },
-  {
-    title: "Kyoto Rain",
-    mood: "lofi",
-    code: `stack(
-  s("bd ~ [~ bd] ~, ~ sd ~ sd").bank("AkaiMPC60").gain(.8).swingBy(1/6, 4),
-  s("hh*8").bank("AkaiMPC60").gain("[.35 .6 .4 .55]*2").swingBy(1/6, 8).cut(1),
-  chord("<Dm9 G13 C^9 Am9>").voicing().s("piano").room(.6).lpf(2200).gain(.5).add(note(perlin.range(0, .3))),
-  note("<d2 g2 c2 a1>").s("bass1").lpf(500).gain(.8),
-  s("wind:1").slow(8).gain(.2).hpf(600)
-).cpm(82/4)`,
   },
   {
     title: "Garage Skip",
@@ -108,27 +69,6 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
 ).cpm(150/4)`,
   },
   {
-    title: "Berlin Minimal",
-    mood: "energy",
-    code: `stack(
-  s("bd*4").bank("RolandTR606").gain(.9),
-  s("[~ hh]*4, ~ ~ ~ [~ oh]").bank("RolandTR606").gain(.5).cut(1),
-  s("click:2*16").gain(perlin.range(.05, .4)).pan(rand).hpf(2000),
-  note("<a1 a1 a1 [a1 c2]>").s("sawtooth").lpf(sine.rangex(120, 700).slow(32)).decay(.2).sustain(0).gain(.75).struct("x ~ x [~ x]"),
-  note("<[e4,a4] ~>/4").s("sine").fm(3).fmh(2.01).attack(.01).release(.6).gain(.3).delay(".5:.375:.7").degradeBy(.3)
-).cpm(124/4)`,
-  },
-  {
-    title: "Sitar Dusk",
-    mood: null,
-    code: `stack(
-  s("tabla:3 tabla:5 [tabla:1 tabla:2] tabla:4, ~ tabla:7 ~ tabla:6").gain(.6).room(.3),
-  n("0 ~ [2 3] ~ 4 [3 2] ~ 0".add("<0 0 2 4>")).scale("D3:phrygian").s("sitar").gain(.55).delay(".3:.25:.4").sometimes(x => x.rev()),
-  note("d2 ~ ~ ~").s("moog").release(1.5).gain(.6).lpf(400),
-  note("[d4,a4]").s("pad").slow(2).attack(1).release(2).gain(.25).room(.8)
-).cpm(85/4)`,
-  },
-  {
     title: "Neon Boulevard",
     mood: null,
     code: `stack(
@@ -149,17 +89,6 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
   note("<f1 [~ f1] ab1 [c2 eb2]>").s("bass").lpf(450).gain(.9),
   s("crackle").density(.3).gain(.3)
 ).cpm(90/4)`,
-  },
-  {
-    title: "Drop Zone",
-    mood: "energy",
-    code: `stack(
-  s("breaks157").fit().chop(8).gain(.8).every(4, x => x.rev()),
-  s("bd ~ ~ ~ ~ ~ bd ~ ~ ~ bd ~ ~ ~ ~ ~").bank("RolandTR909").gain(.8),
-  s("~ ~ ~ ~ cp ~ ~ ~ ~ ~ ~ ~ cp ~ ~ ~").bank("RolandTR909").room(.3).gain(.6),
-  note("<f1 f1 [f1 ~ ab1] [f1 eb1]>").s("sawtooth").lpf(sine.rangex(80, 600).fast(2)).lpq(4).gain(.8).shape(.4),
-  note("<[f3,ab3,c4] [eb3,g3,bb3]>/2").s("supersaw").detune(.5).unison(6).attack(.3).release(1).lpf(1200).gain(.25).room(.6)
-).cpm(174/4)`,
   },
   {
     title: "Moon Pool",
@@ -329,4 +258,16 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
  * Seeds cut from the gallery. The migration deletes their rows, so a title
  * stays here for good and is never used for a seed again.
  */
-export const RETIRED_SEED_TITLES: readonly string[] = ["Desk Lamp", "Slow Clock", "Paper Boats", "Rooftop Laundry"];
+export const RETIRED_SEED_TITLES: readonly string[] = [
+  "Desk Lamp",
+  "Slow Clock",
+  "Paper Boats",
+  "Rooftop Laundry",
+  "Acid Corridor",
+  "Berlin Minimal",
+  "Drop Zone",
+  "Dub Echo Chamber",
+  "First Light",
+  "Kyoto Rain",
+  "Sitar Dusk",
+];
