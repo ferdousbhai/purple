@@ -60,81 +60,22 @@ INSERT INTO shared_patterns (id, title, code, handle, mood, created_at) VALUES
   note("<c1 ~ [~ c1] eb1>").s("808bd").speed("<1 1 .9 1.1>").gain(.9).release(1),
   n("<0 [~ 2] 3 [~ 1]>".add("<0 -2>")).scale("C4:minor").s("bleep").delay(".4:.375:.6").gain(.35).room(.4)
 ).cpm(70/4)', 'Purple', NULL, 1795823520000),
-('pHiartVbJtc5', 'Graph Paper', 'stack(
-  chord("<Am7 F^7 C^7 G7>/2").voicing().s("sine").attack(.6).release(2).gain(.3).room(.7),
-  n("<0 ~ 2 ~ 4 ~ 2 ~>*4").scale("A4:minor").s("triangle").decay(.15).sustain(0).gain(.2).pan(rand),
-  note("<a1 f1 c2 g1>/2").s("sine").gain(.5)
-).cpm(60/4)', 'Purple', 'focus', 1795823460000),
-('gSjZgGYzzqlh', 'Second Coffee', 'stack(
-  s("bd ~ ~ bd ~ ~ bd ~, ~ ~ sd ~ ~ ~ sd ~").bank("AkaiMPC60").gain(.8).swingBy(1/6, 8),
-  s("hh*8").bank("AkaiMPC60").gain("[.3 .5]*4").swingBy(1/6, 8).cut(1).lpf(5000),
-  chord("<F^7 Em7 Dm9 C^7>").voicing().s("piano").struct("x ~ [~ x] ~").lpf(1800).room(.5).gain(.45).add(note(perlin.range(0, .25))),
-  note("<f1 e1 d1 c1>").s("bass1").lpf(450).gain(.8).struct("x ~ ~ x ~ ~ x ~"),
-  s("crackle").density(.25).gain(.25)
-).cpm(78/4)', 'Purple', 'lofi', 1795823400000),
 ('szlasGbSV7fR', 'Window Seat', 'stack(
   s("bd ~ [~ bd] ~, ~ sd ~ sd").bank("EmuSP12").gain(.8).swingBy(1/6, 4),
   s("hh*8").bank("EmuSP12").gain("[.25 .45 .3 .5]*2").swingBy(1/6, 8).cut(1),
   n("<[0 2 4 ~] [7 ~ 4 2] [0 ~ 2 4] [5 4 2 ~]>").scale("G3:minor").s("gtr").lpf(1600).coarse(4).gain(.45).delay(".25:.375:.3").room(.3),
   note("<g1 eb1 bb1 f1>").s("bass2").lpf(400).gain(.85),
   s("wind:2").slow(8).gain(.15).hpf(500)
-).cpm(84/4)', 'Purple', 'lofi', 1795823340000),
-('c89JkTQnjy1R', 'Tidewater', 'stack(
-  note("<[d3,a3,f4] [bb2,f3,d4] [g2,d3,bb3] [a2,e3,c#4]>/4").s("sawtooth").lpf(sine.rangex(250, 1100).slow(24)).attack(2).release(4).gain(.3).room(.9).roomsize(8),
-  n("<0 4 2 7 5 4>/2").scale("D5:minor").s("sine").attack(.3).release(2).delay(".6:.5:.6").gain(.25).pan(sine.range(.2, .8).slow(11)),
-  s("pink").slow(2).attack(1).release(1).lpf(perlin.range(300, 900)).gain(.08)
-).cpm(50/4)', 'Purple', 'ambient', 1795823280000),
-('lcfsWEGf2E3b', 'Glass House', 'stack(
-  n("<[0,4,7] [2,5,9] [-1,3,7] [0,4,9]>/4").scale("E3:major").s("triangle").attack(1.5).release(3).gain(.35).room(.9).roomsize(7),
-  n("0 ~ ~ 4 ~ 7 ~ ~".add("<0 2 -1 4>/4")).scale("E5:major:pentatonic").s("sine").fm(.6).fmh(5).decay(.8).sustain(0).gain(.2).delay(".7:.375:.65").pan(rand),
-  note("<e2 e2 c#2 a1>/4").s("sine").attack(1).release(3).gain(.45)
-).cpm(52/4)', 'Purple', 'ambient', 1795823220000),
-('_WVnvzob4o4e', 'Night Ferry', 'stack(
-  chord("<Cm9 Ab^7 Eb^7 Bb7>/4").voicing().s("supersaw").detune(.2).unison(3).spread(.6).lpf(perlin.range(400, 1200).slow(4)).attack(2).release(4).gain(.22).room(.85).roomsize(6),
-  note("<c2 ab1 eb2 bb1>/4").s("sine").attack(1).release(3).gain(.5),
-  note("<g5 ~ eb5 ~ f5 ~ d5 ~>/2").s("sine").vib("3:.1").attack(.5).release(3).delay(".6:.75:.5").gain(.15),
-  s("wind:3").slow(8).gain(.15).hpf(400).room(.8)
-).cpm(48/4)', 'Purple', 'ambient', 1795823160000),
-('9VqqPDp-X_C_', 'Low Orbit', 'stack(
-  note("<[a2,e3] [a2,f3] [g2,d3] [f2,c3]>/4").s("sine").fm(sine.range(.2, 1.2).slow(16)).fmh(2).attack(2).release(4).gain(.4).room(.8),
-  n(sine.range(0, 7).floor().segment(4)).scale("A4:minor:pentatonic").s("triangle").decay(1).sustain(0).gain(.18).delay(".65:.5:.6").degradeBy(.4).pan(perlin),
-  s("brown").slow(4).attack(1.5).release(1.5).lpf(300).gain(.12)
-).cpm(54/4)', 'Purple', 'ambient', 1795823100000),
-('9M-XKWbDKvYK', 'Morning Pages', 'stack(
-  n("<[0 4 7 4] [2 5 9 5] [-3 0 4 0] [-1 2 5 2]>").scale("C4:major").s("piano").velocity("[.9 .6 .75 .6]").gain(2.4).room(.5),
-  note("<c2 d2 a1 g1>").s("piano").gain(1.8).room(.5)
-).cpm(66/4)', 'Purple', 'piano', 1795823040000),
-('q1TXCWgmeRdf', 'Empty Hall', 'stack(
-  chord("<Dm9 Bb^7 F^7 C7>/2").voicing().arp("0 2 1 3 2 1").s("piano").gain(1.3).room(.8).roomsize(6).lpf(3000),
-  note("<d2 bb1 f2 c2>/2").s("piano").gain(1.2).room(.8).roomsize(6),
-  note("<~ a5 ~ [f5 e5]>/2").s("piano").gain(.8).delay(".5:.5:.4").room(.8)
-).cpm(56/4)', 'Purple', 'piano', 1795822980000),
+).cpm(84/4)', 'Purple', 'lofi', 1795823460000),
 ('ObgefeFGjsOO', 'Left Hand Waltz', 'stack(
   note("<[c2 [e3,g3] [e3,g3]] [a1 [e3,a3] [e3,a3]] [f1 [f3,a3] [f3,a3]] [g1 [d3,g3] [d3,g3]]>").s("piano").gain(.9).room(.4),
   n("<[4 ~ 2] [0 ~ ~] [5 4 2] [1 ~ ~]>").scale("C5:major").s("piano").gain(.9).room(.5).delay(".2:.33:.3")
-).cpm(108/3)', 'Purple', 'piano', 1795822920000),
-('UacLCfSslYlv', 'Blue Hour', 'stack(
-  chord("<Am9 D13 G^7 E7>").voicing().s("piano").struct("x ~ ~ [~ x] ~ x ~ ~").gain(.8).room(.5).lpf(2600),
-  note("<a1 d2 g1 e1>").s("piano").struct("x ~ ~ ~ x ~ ~ ~").gain(.9),
-  n("<[~ 4 7 9] [~ 7 4 2] [~ 2 4 6] [~ 4 3 1]>").scale("A4:minor").s("piano").gain(.75).delay(".25:.375:.3").sometimesBy(.3, x => x.add(note(12)))
-).cpm(70/4)', 'Purple', 'piano', 1795822860000),
-('-ZIqtMdQOR2p', 'Save Point', 'stack(
-  n("<[0 4 7 4] [0 5 9 5] [-2 2 5 2] [-1 2 7 2]>*2").scale("G4:major").s("z_square").decay(.12).sustain(.1).gain(.35),
-  note("<g2 c3 f2 d3>").s("z_triangle").gain(.55).struct("x x ~ x x ~ x ~"),
-  s("sbd ~ sbd ~, ~ white ~ white").decay(.07).sustain(0).gain(.5),
-  n("<7 ~ 9 [11 9]>/2").scale("G5:major").s("z_sine").vib("6:.15").gain(.25).delay(".3:.25:.3")
-).cpm(120/4)', 'Purple', 'arcade', 1795822800000),
-('sNJBc6bwlYkN', 'Boss Corridor', 'stack(
-  n("0 0 7 0 5 0 3 2".add("<0 0 3 -2>")).scale("E3:minor").s("z_sawtooth").decay(.1).sustain(.15).gain(.35).lpf(2400),
-  note("<e2 e2 g2 d2>*4").s("z_square").decay(.1).sustain(0).gain(.45),
-  s("sbd*4, [~ white]*4").decay(.05).sustain(0).gain(.5),
-  n("<[4 ~ 7 ~] [9 7 ~ 4]>".add("<0 0 3 -2>")).scale("E5:minor").s("z_triangle").gain(.3).delay(".25:.125:.3")
-).cpm(156/4)', 'Purple', 'arcade', 1795822740000),
+).cpm(108/3)', 'Purple', 'piano', 1795823400000),
 ('vxLdEvBIEkDd', 'Continue Screen', 'stack(
   n("<[0 2 4 7] [4 2 0 -1] [-3 0 2 4] [2 1 0 ~]>").scale("F4:major").s("z_triangle").decay(.4).sustain(.2).gain(.4).delay(".4:.375:.4"),
   note("<[f2,a2,c3] [d2,f2,a2] [bb1,d2,f2] [c2,e2,g2]>").s("z_square").attack(.05).release(.3).gain(.2).lpf(1200),
   s("~ white ~ [white white]").decay(.04).sustain(0).gain(.3).hpf(5000)
-).cpm(88/4)', 'Purple', 'arcade', 1795822680000)
+).cpm(88/4)', 'Purple', 'arcade', 1795823340000)
 ON CONFLICT (id) DO UPDATE SET code = excluded.code, mood = excluded.mood;
 
-DELETE FROM shared_patterns WHERE handle = 'Purple' AND id IN ('70vcMHMg2AGI', 'NKBWy7t7GQQ_', '6F2Q4_jnbTwQ', 'ki9xO5ljoqaz', 'rRFoGkwyp0kC', 'v-vPjmVKEs3k', 'qlfW2Zm1Ygdt', 'nGgGw0CKKI1V', '4bj6VVFzSxAS', 'nPL0AFGnD3Te', 'Dv8ViIaIkiKl', '1ckrNzuSxQk8');
+DELETE FROM shared_patterns WHERE handle = 'Purple' AND id IN ('70vcMHMg2AGI', 'NKBWy7t7GQQ_', '6F2Q4_jnbTwQ', 'ki9xO5ljoqaz', 'rRFoGkwyp0kC', 'v-vPjmVKEs3k', 'qlfW2Zm1Ygdt', 'nGgGw0CKKI1V', '4bj6VVFzSxAS', 'nPL0AFGnD3Te', 'Dv8ViIaIkiKl', '1ckrNzuSxQk8', '9VqqPDp-X_C_', 'sNJBc6bwlYkN', '-ZIqtMdQOR2p', 'pHiartVbJtc5', 'gSjZgGYzzqlh', 'UacLCfSslYlv', '9M-XKWbDKvYK', 'q1TXCWgmeRdf', 'lcfsWEGf2E3b', '_WVnvzob4o4e', 'c89JkTQnjy1R');

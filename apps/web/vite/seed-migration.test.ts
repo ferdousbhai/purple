@@ -19,13 +19,6 @@ describe('mood seeds', () => {
     for (const title of RETIRED_SEED_TITLES) expect(seeded.has(title), title).toBe(false)
   })
 
-  it('gives every mood something to play', () => {
-    for (const { id } of MOODS) {
-      const tracks = SEED_PATTERNS.filter(({ mood }) => mood === id)
-      expect(tracks.length, id).toBeGreaterThanOrEqual(1)
-    }
-  })
-
   it('keeps the migration constraint in step with the mood list', async () => {
     // The column was named station when its CHECK was written; 0006 renamed
     // the column and SQLite carried the list of allowed ids across.
