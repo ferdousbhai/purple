@@ -78,6 +78,35 @@ describe("crossfades over real patterns", () => {
     }
   });
 
+  it("hands off by fading the first pattern out before the second comes in", async () => {
+    // Cycles 8-10 fade the kick out, 10-12 bring the hat in.
+    const pattern = await evaluatePattern(
+      buildTransitionCode('s("bd*4")', 's("hh*4")', 8, 4, "handoff"),
+    );
+    const gainOf = (sound: string, cycle: number): number => {
+      const hap = pattern
+        .queryArc(cycle, cycle + 0.25)
+        .find((candidate) => candidate.value?.s === sound);
+      return hap?.value?.gain ?? Number.NaN;
+    };
+    expect(gainOf("bd", 7)).toBe(1);
+    expect(gainOf("hh", 7)).toBe(0);
+    expect(gainOf("bd", 9)).toBeCloseTo(0.5, 1);
+    expect(gainOf("hh", 9)).toBe(0);
+    expect(gainOf("bd", 11)).toBe(0);
+    expect(gainOf("hh", 11)).toBeCloseTo(0.5, 1);
+    expect(gainOf("bd", 12)).toBe(0);
+    expect(gainOf("hh", 12)).toBe(1);
+  });
+
+  it("hands off between large patterns inside the safety budget", async () => {
+    await expect(
+      evaluatePattern(
+        buildTransitionCode('s("bd*32")', 's("hh*32")', 8, 4, "handoff"),
+      ),
+    ).resolves.toBeDefined();
+  });
+
   it("xfades repeated patterns without multiplying parallel safety budgets", async () => {
     await expect(
       evaluatePattern(

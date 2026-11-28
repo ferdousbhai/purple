@@ -31,8 +31,10 @@ export async function fetchPatternPage(
   sort: PatternSort,
   cursor: string | null = null,
   signal?: AbortSignal,
+  station: string | null = null,
 ): Promise<SharedPatternPage> {
   const search = new URLSearchParams({ sort })
+  if (station) search.set('station', station)
   if (cursor) search.set('cursor', cursor)
   const response = await fetch(`/api/patterns?${search}`, {
     headers: { accept: 'application/json' },

@@ -16,6 +16,7 @@ const pattern = {
   score: 3,
   viewerVote: 1,
   handle: null,
+  station: "focus",
 };
 
 describe("shared pattern parsing", () => {
@@ -23,12 +24,23 @@ describe("shared pattern parsing", () => {
     expect(parseSharedPatternDraft({
       title: "  Acid rain  ",
       code: '  s("bd*4")  ',
-    })).toEqual({ title: "Acid rain", code: 's("bd*4")', handle: null });
+    })).toEqual({ title: "Acid rain", code: 's("bd*4")', handle: null, station: null });
     expect(parseSharedPatternDraft({
       title: "Acid rain",
       code: 's("bd*4")',
       handle: "  dj_anon ",
-    })).toEqual({ title: "Acid rain", code: 's("bd*4")', handle: "dj_anon" });
+      station: "lofi",
+    })).toEqual({
+      title: "Acid rain",
+      code: 's("bd*4")',
+      handle: "dj_anon",
+      station: "lofi",
+    });
+    expect(parseSharedPatternDraft({
+      title: "Acid rain",
+      code: 's("bd*4")',
+      station: "disco",
+    })).toBeNull();
     expect(parseSharedPatternDraft({
       title: "Acid rain",
       code: 's("bd*4")',

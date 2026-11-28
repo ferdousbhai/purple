@@ -9,8 +9,11 @@
     "./session-store": "./src/session-store.ts",
     "./testing": "./src/testing.ts",
     "./use-agent-link": "./src/use-agent-link.ts",
+    "./use-ambient-layers": "./src/use-ambient-layers.ts",
     "./use-clipboard-copy": "./src/use-clipboard-copy.ts",
+    "./use-focus-timer": "./src/use-focus-timer.ts",
     "./use-playback": "./src/use-playback.ts",
+    "./use-section-queue": "./src/use-section-queue.ts",
     "./use-strudel": "./src/use-strudel.ts",
     "./use-web-mcp": "./src/use-web-mcp.ts",
     "./audio-visualizer": "./src/audio-visualizer.tsx"

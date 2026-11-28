@@ -1,5 +1,9 @@
 import { isShareId, type SharedPattern } from '@purple/core/shared-pattern'
-import { usePlayback } from '@purple/ui/use-playback'
+import { formatClock, timerMsLeft, type FocusTimer } from '@purple/core/focus-timer'
+import { useAmbientLayers } from '@purple/ui/use-ambient-layers'
+import { useFocusTimer } from '@purple/ui/use-focus-timer'
+import { isTransportActive, usePlayback } from '@purple/ui/use-playback'
+import { useSectionQueue } from '@purple/ui/use-section-queue'
 import {
   lazy,
   Suspense,
@@ -9,7 +13,8 @@ import {
   useState,
 } from 'react'
 import { InternalLink, type NavigateInApp } from '#/components/internal-link'
-import { WEB_AUDIO_OPTIONS, type WebPlayback } from '#/lib/playback'
+import { WEB_AUDIO_OPTIONS } from '#/lib/playback'
+import { useNow, type StudioSession } from '#/lib/session'
 import { fetchSharedPattern } from '#/lib/public-patterns'
 
 const PurpleStudio = lazy(async () => {
@@ -28,7 +33,7 @@ const AgentAuthorize = lazy(async () => {
 function StudioRoute(props: {
   id: string | null
   navigate: NavigateInApp
-  playback: WebPlayback
+  session: StudioSession
 }) {
   const { id } = props
   const [pattern, setPattern] = useState<SharedPattern | null>(null)
@@ -65,7 +70,7 @@ function StudioRoute(props: {
       <PurpleStudio
         focusOnMount
         navigate={props.navigate}
-        playback={props.playback}
+        session={props.session}
         sharedPattern={pattern ?? undefined}
       />
     </Suspense>
@@ -106,7 +111,7 @@ function currentBrowserRoute(): BrowserRoute {
 
 function AppRoute(props: {
   navigate: NavigateInApp
-  playback: WebPlayback
+  session: StudioSession
   route: BrowserRoute
 }) {
   if (props.route.pathname === '/') {
@@ -116,7 +121,7 @@ function AppRoute(props: {
         id={id}
         key={props.route.href}
         navigate={props.navigate}
-        playback={props.playback}
+        session={props.session}
       />
     )
   }
@@ -133,7 +138,7 @@ function AppRoute(props: {
         <PatternsPage
           focusOnMount
           navigate={props.navigate}
-          playback={props.playback}
+          session={props.session}
         />
       </Suspense>
     )
@@ -149,6 +154,15 @@ function AppRoute(props: {
 
 export function PurpleApp() {
   const playback = usePlayback(WEB_AUDIO_OPTIONS)
+  const session: StudioSession = {
+    playback,
+    queue: useSectionQueue(playback),
+    timer: useFocusTimer(),
+    layers: useAmbientLayers({
+      audible: isTransportActive(playback.playbackState),
+      getAudioContext: playback.getAudioContext,
+    }),
+  }
   const [route, setRoute] = useState(currentBrowserRoute)
   const navigate = useCallback<NavigateInApp>((href) => {
     const destination = new URL(href, window.location.origin)
@@ -171,16 +185,27 @@ export function PurpleApp() {
   }, [])
 
   const routeLabel = browserRouteLabel(route)
-  useEffect(() => {
-    document.title = browserRouteTitle(route)
-  }, [route])
 
   return (
     <>
       <span className="sr-only" role="status">{routeLabel}</span>
-      <AppRoute navigate={navigate} playback={playback} route={route} />
+      <TabTitle timer={session.timer.timer} title={browserRouteTitle(route)} />
+      <AppRoute navigate={navigate} session={session} route={route} />
     </>
   )
+}
+
+/** The tab title, led by the focus clock while it runs so it reads from another tab. */
+function TabTitle(props: { timer: FocusTimer | null; title: string }) {
+  const running = props.timer?.endsAt != null
+  const now = useNow(running)
+  const title = props.timer && running
+    ? `${formatClock(timerMsLeft(props.timer, now))} ${props.timer.phase.toUpperCase()} | Purple`
+    : props.title
+  useEffect(() => {
+    document.title = title
+  }, [title])
+  return null
 }
 
 function browserRouteLabel(route: BrowserRoute): string {

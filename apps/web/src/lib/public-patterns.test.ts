@@ -26,7 +26,7 @@ describe('sharePublishError', () => {
 })
 
 describe('createSharedPattern', () => {
-  const draft = { title: 'Acid rain', code: 's("bd*4")', handle: null }
+  const draft = { title: 'Acid rain', code: 's("bd*4")', handle: null, station: null }
 
   it('surfaces the publish error instead of a generic failure', async () => {
     vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }))

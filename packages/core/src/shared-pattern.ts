@@ -6,6 +6,7 @@ import {
   type JsonValue,
 } from "./json.ts";
 import { MAX_PATTERN_LENGTH, MAX_TITLE_LENGTH } from "./pattern.ts";
+import { isStationId } from "./stations.ts";
 
 export { MAX_TITLE_LENGTH as MAX_SHARED_TITLE_LENGTH } from "./pattern.ts";
 /** Poster names are 4chan-style: free text, no account, Anonymous by default. */
@@ -20,6 +21,8 @@ export interface SharedPatternDraft {
   title: string;
   code: string;
   handle: string | null;
+  /** The mood this pattern is filed under, or null for none. */
+  station: string | null;
 }
 
 export interface SharedPattern extends SharedPatternDraft {
@@ -64,15 +67,29 @@ function parseDraftMembers(
   const title = jsonText(fields.get("title"))?.trim();
   const code = jsonText(fields.get("code"))?.trim();
   const handle = parseHandle(fields.get("handle"));
+  const station = parseStation(fields.get("station"));
   if (
     !title ||
     title.length > MAX_TITLE_LENGTH ||
     title.includes("\n") ||
     !code ||
     code.length > MAX_PATTERN_LENGTH ||
-    handle === undefined
+    handle === undefined ||
+    station === undefined
   ) return null;
-  return { title, code, handle };
+  return { title, code, handle, station };
+}
+
+/** A missing or blank station is none (null); undefined marks an unknown one. */
+function parseStation(value: JsonValue | undefined): string | null | undefined {
+  if (value === undefined || value === null || value === "") return null;
+  const station = jsonText(value);
+  return station !== null && isStationId(station) ? station : undefined;
+}
+
+/** The feed's station filter: a known station id, or null for every pattern. */
+export function parseStationFilter(value: string | null): string | null {
+  return value !== null && isStationId(value) ? value : null;
 }
 
 /** A missing or blank handle is anonymous (null); undefined marks an unusable one. */

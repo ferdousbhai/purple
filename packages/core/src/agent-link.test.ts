@@ -32,6 +32,14 @@ describe("request frames", () => {
     { id: "c", method: "set_pattern", code: 's("hh*8")', title: null },
     { id: "d", method: "play" },
     { id: "e", method: "stop" },
+    {
+      id: "f",
+      method: "queue_set",
+      sections: [
+        { code: 's("bd*4")', title: "Open", minutes: 4 },
+        { code: 's("hh*8")', title: null, minutes: 0.5 },
+      ],
+    },
   ];
 
   it.each(requests)("round-trips $method", (request) => {
@@ -46,6 +54,9 @@ describe("request frames", () => {
       decodeAgentRequest('{"type":"request","id":"x","method":"set_pattern"}'),
     ).toBeNull();
     expect(decodeAgentRequest('{"type":"request","method":"play"}')).toBeNull();
+    expect(
+      decodeAgentRequest('{"type":"request","id":"x","method":"queue_set","sections":[]}'),
+    ).toBeNull();
     expect(decodeAgentRequest(encodeAgentHello())).toBeNull();
   });
 

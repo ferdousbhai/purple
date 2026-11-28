@@ -112,11 +112,12 @@ async function callTool(
         title: plan.title ?? jsonText(fields?.get("title")),
         code: jsonText(fields?.get("code")),
         handle: plan.handle,
+        station: plan.station,
       });
       if (draft === null) {
         return toolText(
           id,
-          "Nothing publishable in the editor, or the title or handle is too long.",
+          "Nothing publishable in the editor, the title or handle is too long, or the station is not one Purple has.",
           true,
         );
       }

@@ -18,29 +18,41 @@ import {
   jsonText,
   type JsonValue,
 } from "./json.ts";
+import {
+  DEFAULT_SECTION_MINUTES,
+  MAX_SECTION_MINUTES,
+  MAX_SET_SECTIONS,
+  MIN_SECTION_MINUTES,
+  parseSetSections,
+} from "./set.ts";
+import { STATION_IDS } from "./stations.ts";
 import { STRUDEL_REFERENCE } from "./strudel-reference.ts";
 import { DEFAULT_TRANSITION_CYCLES } from "./transitions.ts";
 
 /**
  * What the MCP client is told about Purple before it calls anything. Purple
  * has no model of its own, so the studio cannot ask for the next section on
- * its own behalf: the agent holding these tools is the composer, and a set
- * only keeps evolving because these instructions say to keep it evolving.
+ * its own behalf: the agent holding these tools is the composer. The tab can
+ * play a queued set through unattended, but only sections the agent wrote.
  */
 export const AGENT_INSTRUCTIONS =
   "Purple is a Strudel studio in the listener's browser tab. You compose; " +
   "the tab only plays.\n\n" +
   "Read get_strudel_reference first: only the names listed there work, and " +
   "an unknown sound plays silence with no error.\n\n" +
-  "A section is set_pattern, then play. Play a set, not a loop: once music " +
-  "is playing, keep writing the next section and play it to crossfade in, " +
-  "keeping one tempo (a crossfade plays both sections at once) and the " +
-  "groove while the arrangement moves. Let each " +
-  "section run for minutes (at 30 cpm, four minutes is about 120 cycles), " +
-  "sleep between sections if you can, and continue until the listener stops " +
-  "you. get_session shows what the tab is playing. When a section is a " +
-  "keeper, share_pattern posts it to the public feed under your handle; " +
-  "share the best ones, not every one.\n\n" +
+  "Play a set, not a loop. queue_set hands the tab several sections at once " +
+  "and it plays them in order with no further calls, so the music keeps " +
+  "moving after your turn ends: write a whole arc (four to eight sections of " +
+  "a few minutes each), keeping one tempo (a crossfade plays both sections " +
+  "at once) and the groove while the arrangement moves. The last section " +
+  "holds until you queue more, and queue_set while a set is playing replaces " +
+  "it with a crossfade. For one section at a time, set_pattern then play " +
+  "does the same by hand.\n\n" +
+  "get_session shows what the tab is playing, how far through the set it " +
+  "is, and the listener's focus timer when they run one: shape the set to " +
+  "it (settle before a break, lift after). When a section is a keeper, " +
+  "share_pattern posts it to the public feed under your handle; share the " +
+  "best ones, not every one.\n\n" +
   "If the first play is blocked, the listener must press PLAY in the tab once.";
 
 /**
@@ -193,16 +205,26 @@ export const NOT_CONNECTED_MESSAGE =
 const AGENT_CALL_TIMEOUTS_MS = {
   get_session: 10_000,
   set_pattern: 30_000,
+  // Audits every section, then waits out the crossfade into the first.
+  queue_set: 150_000,
   play: 120_000,
   stop: 10_000,
 } satisfies { [method in AgentCall["method"]]: number };
 
 // Type aliases (not interfaces) with no optional members, so the catalog is
 // assignable to JsonValue and can travel in a tools/list result verbatim.
-type AgentToolProperty = {
-  type: "string";
-  description: string;
-};
+type AgentToolProperty =
+  | { type: "string"; description: string }
+  | { type: "number"; description: string }
+  | {
+      type: "array";
+      description: string;
+      items: {
+        type: "object";
+        properties: { [name: string]: AgentToolProperty };
+        required: string[];
+      };
+    };
 
 type AgentToolDefinition = {
   name: string;
@@ -253,6 +275,44 @@ export const AGENT_TOOLS: AgentToolDefinition[] = [
     },
   },
   {
+    name: "queue_set",
+    description:
+      "Queue a whole set for the tab to play unattended, in order, crossfading " +
+      "between sections. Every section is validated like set_pattern and one " +
+      "rejection queues nothing. Starts now and returns once the first " +
+      "section is playing; the last section holds.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sections: {
+          type: "array",
+          description: `One to ${MAX_SET_SECTIONS} sections, in playing order.`,
+          items: {
+            type: "object",
+            properties: {
+              code: {
+                type: "string",
+                description: "One complete Strudel expression.",
+              },
+              title: {
+                type: "string",
+                description: "Optional, at most 60 characters.",
+              },
+              minutes: {
+                type: "number",
+                description:
+                  `How long the section plays, ${MIN_SECTION_MINUTES} to ` +
+                  `${MAX_SECTION_MINUTES}; ${DEFAULT_SECTION_MINUTES} by default.`,
+              },
+            },
+            required: ["code"],
+          },
+        },
+      },
+      required: ["sections"],
+    },
+  },
+  {
     name: "play",
     description:
       "Play the editor pattern. If music is playing, crossfades over " +
@@ -281,6 +341,11 @@ export const AGENT_TOOLS: AgentToolDefinition[] = [
             `Poster name shown on the feed, at most ${MAX_HANDLE_LENGTH} characters; ` +
             `${DEFAULT_HANDLE} by default.`,
         },
+        station: {
+          type: "string",
+          description:
+            `Optional mood to file it under, so it joins that station: ${STATION_IDS.join(", ")}.`,
+        },
       },
       required: [],
     },
@@ -297,6 +362,7 @@ type AgentToolPlan =
       timeoutMs: number;
       title: string | null;
       handle: string | null;
+      station: string | null;
     };
 
 /**
@@ -325,6 +391,7 @@ export function planAgentToolCall(
         timeoutMs: AGENT_CALL_TIMEOUTS_MS.get_session,
         title: jsonText(args?.get("title")),
         handle: jsonText(args?.get("handle")),
+        station: jsonText(args?.get("station")),
       };
     case "set_pattern": {
       const code = jsonText(args?.get("code"));
@@ -334,6 +401,15 @@ export function planAgentToolCall(
         kind: "call",
         call: { method: "set_pattern", code, title },
         timeoutMs: AGENT_CALL_TIMEOUTS_MS.set_pattern,
+      };
+    }
+    case "queue_set": {
+      const parsed = parseSetSections(args?.get("sections"));
+      if (!parsed.ok) throw new Error(parsed.error);
+      return {
+        kind: "call",
+        call: { method: "queue_set", sections: parsed.sections },
+        timeoutMs: AGENT_CALL_TIMEOUTS_MS.queue_set,
       };
     }
     default:
@@ -354,6 +430,8 @@ export function formatAgentToolResult(
       return JSON.stringify(result, null, 2);
     case "set_pattern":
       return describeSetPatternOutcome(result);
+    case "queue_set":
+      return describeQueueSetOutcome(result);
     case "play":
       return "Playing.";
     case "stop":
@@ -366,10 +444,32 @@ function describeSetPatternOutcome(outcome: JsonValue): string {
   if (fields?.get("committed") === true) {
     return "Applied. Call play.";
   }
+  return rejectionText(
+    "Purple rejected the pattern. Fix these and call set_pattern again:",
+    fields,
+  );
+}
+
+function describeQueueSetOutcome(outcome: JsonValue): string {
+  const fields = jsonMembers(outcome);
+  if (fields?.get("queued") === true) {
+    return (
+      `Queued ${String(fields.get("sections"))} sections, about ` +
+      `${String(fields.get("minutes"))} minutes. The tab plays them in order ` +
+      "and holds the last; nothing more is needed until then."
+    );
+  }
+  return rejectionText(
+    "Purple queued nothing. Fix these and call queue_set again:",
+    fields,
+  );
+}
+
+function rejectionText(
+  heading: string,
+  fields: ReadonlyMap<string, JsonValue> | null,
+): string {
   const problems = fields?.get("problems");
   const lines = Array.isArray(problems) ? problems.filter(isJsonString) : [];
-  return [
-    "Purple rejected the pattern. Fix these and call set_pattern again:",
-    ...lines.map((line) => `- ${line}`),
-  ].join("\n");
+  return [heading, ...lines.map((line) => `- ${line}`)].join("\n");
 }

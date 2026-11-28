@@ -5,6 +5,8 @@ import {
   type PatternVoteResult,
   type SharedPattern,
 } from '@purple/core/shared-pattern'
+import { STATION_TRACK_MS, STATIONS, stationLabel } from '@purple/core/stations'
+import type { QueueSection, SectionQueue } from '@purple/ui/use-section-queue'
 import { PurpleMark } from '@purple/ui/purple-mark'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { InternalLink, type NavigateInApp } from './internal-link'
@@ -15,7 +17,8 @@ import {
   upsertPattern,
   usePatterns,
 } from '#/lib/patterns'
-import type { WebPlayback } from '#/lib/playback'
+import type { StudioSession } from '#/lib/session'
+import { SessionBar } from './session-bar'
 import { fetchPatternPage, voteForPattern } from '#/lib/public-patterns'
 
 const FeedbackDialog = lazy(async () => {
@@ -30,16 +33,24 @@ const PATTERN_DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
 
 /** Placeholder cards shown in the grid while the first page loads. */
 const SKELETON_CARDS = ['a', 'b', 'c', 'd', 'e', 'f']
+/** A station keeps loading the feed behind what is playing, up to this far. */
+const MAX_STATION_PAGES = 5
+
+function stationTrack(pattern: SharedPattern): QueueSection {
+  return { code: pattern.code, title: pattern.title, durationMs: STATION_TRACK_MS }
+}
 
 export interface PatternsPageProps {
   focusOnMount?: boolean
   navigate?: NavigateInApp
   /** Owned by the route so audio survives navigation between pages. */
-  playback: WebPlayback
+  session: StudioSession
 }
 
-export function PatternsPage({ focusOnMount, navigate, playback }: PatternsPageProps) {
+export function PatternsPage({ focusOnMount, navigate, session }: PatternsPageProps) {
+  const { playback, queue } = session
   const [sort, setSort] = useState<PatternSort>('fresh')
+  const [station, setStation] = useState<string | null>(null)
   const [patterns, setPatterns] = useState<SharedPattern[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -77,7 +88,7 @@ export function PatternsPage({ focusOnMount, navigate, playback }: PatternsPageP
     setNextCursor(null)
     setError(null)
     setLoadError(false)
-    void fetchPatternPage(sort, null, controller.signal)
+    void fetchPatternPage(sort, null, controller.signal, station)
       .then((page) => {
         if (controller.signal.aborted) return
         setPatterns(page.patterns)
@@ -96,7 +107,7 @@ export function PatternsPage({ focusOnMount, navigate, playback }: PatternsPageP
       loadMoreControllerRef.current?.abort()
       loadMoreControllerRef.current = null
     }
-  }, [loadAttempt, sort])
+  }, [loadAttempt, sort, station])
 
   const updatePattern = useCallback((id: string, update: PatternVoteResult) => {
     setPatterns((current) => current.map((pattern) =>
@@ -183,6 +194,38 @@ export function PatternsPage({ focusOnMount, navigate, playback }: PatternsPageP
     void playback.play(pattern.code)
   }
 
+  const stationName = (station && stationLabel(station)) ?? 'ALL PATTERNS'
+  const stationPlaying =
+    queue.position?.queue.kind === 'station' &&
+    queue.position.queue.label === stationName
+
+  const toggleStation = () => {
+    // Start the hidden media channel in the click itself for iOS WebKit.
+    unlockMediaChannel()
+    if (stationPlaying) {
+      playback.stop()
+      return
+    }
+    // What is on the page starts at once, inside the click; the rest of the
+    // feed joins the end of the queue as it loads.
+    const tracks: SectionQueue = {
+      kind: 'station',
+      label: stationName,
+      sections: patterns.map(stationTrack),
+    }
+    const loadRest = async () => {
+      if (!(await queue.start(tracks)).ok) return
+      let cursor = nextCursor
+      for (let page = 1; cursor && page < MAX_STATION_PAGES; page++) {
+        const next = await fetchPatternPage(sort, cursor, undefined, station)
+        queue.append(tracks, next.patterns.map(stationTrack))
+        cursor = next.nextCursor
+      }
+    }
+    // A failed later page leaves the station playing what it already has.
+    void loadRest().catch(() => {})
+  }
+
   const loadMore = async () => {
     if (!nextCursor || loadingMore || loadMoreControllerRef.current) return
     const controller = new AbortController()
@@ -190,7 +233,7 @@ export function PatternsPage({ focusOnMount, navigate, playback }: PatternsPageP
     setLoadingMore(true)
     setError(null)
     try {
-      const page = await fetchPatternPage(sort, nextCursor, controller.signal)
+      const page = await fetchPatternPage(sort, nextCursor, controller.signal, station)
       if (controller.signal.aborted) return
       setPatterns((current) => {
         const seen = new Set(current.map(({ id }) => id))
@@ -241,6 +284,8 @@ export function PatternsPage({ focusOnMount, navigate, playback }: PatternsPageP
         </nav>
       </header>
 
+      <SessionBar session={session} />
+
       {feedbackOpen ? (
         <Suspense fallback={null}>
           <FeedbackDialog
@@ -273,6 +318,37 @@ export function PatternsPage({ focusOnMount, navigate, playback }: PatternsPageP
             </button>
           </div>
         </header>
+
+        <div className="station-row">
+          <div className="station-chips" role="group" aria-label="Station">
+            <button
+              className={`chip ${station === null ? 'selected' : ''}`}
+              aria-pressed={station === null}
+              onClick={() => setStation(null)}
+            >
+              ALL
+            </button>
+            {STATIONS.map(({ id, label, blurb }) => (
+              <button
+                key={id}
+                className={`chip ${station === id ? 'selected' : ''}`}
+                aria-pressed={station === id}
+                title={blurb}
+                onClick={() => setStation(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            className={`transport ${stationPlaying ? 'stop' : 'start'}`}
+            disabled={patterns.length === 0}
+            title="Plays these patterns back to back, three minutes each"
+            onClick={toggleStation}
+          >
+            {stationPlaying ? '■ STOP STATION' : '▶ PLAY STATION'}
+          </button>
+        </div>
 
         {error ? (
           <div className="error patterns-error" role="alert">
@@ -322,6 +398,9 @@ export function PatternsPage({ focusOnMount, navigate, playback }: PatternsPageP
                     <header>
                       <h2>{pattern.title}</h2>
                       <p className="pattern-byline">
+                        {pattern.station && station === null ? (
+                          <span className="pattern-station">{stationLabel(pattern.station)}</span>
+                        ) : null}
                         <span>{pattern.handle ?? DEFAULT_HANDLE}</span>
                         <time dateTime={new Date(pattern.createdAt).toISOString()}>
                           {formatDate(pattern.createdAt)}

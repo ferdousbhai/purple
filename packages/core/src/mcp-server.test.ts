@@ -70,6 +70,7 @@ describe("handleMcpMessage", () => {
           { name: "get_strudel_reference" },
           { name: "get_session" },
           { name: "set_pattern" },
+          { name: "queue_set" },
           { name: "play" },
           { name: "stop" },
           { name: "share_pattern" },
@@ -122,7 +123,10 @@ describe("handleMcpMessage", () => {
       url: "https://soundspurple.com/?s=Abc_123-xYz9",
     });
     const reply = await handleMcpMessage(
-      rpc("tools/call", { name: "share_pattern", arguments: { handle: "dj_anon" } }),
+      rpc("tools/call", {
+        name: "share_pattern",
+        arguments: { handle: "dj_anon", station: "energy" },
+      }),
       callAgent,
       publish,
     );
@@ -131,6 +135,7 @@ describe("handleMcpMessage", () => {
       title: "Night Shift",
       code: 's("bd*4")',
       handle: "dj_anon",
+      station: "energy",
     });
     expect(reply).toMatchObject({
       result: {

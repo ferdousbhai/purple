@@ -10,9 +10,12 @@
     "./json": "./src/json.ts",
     "./mcp-server": "./src/mcp-server.ts",
     "./pattern": "./src/pattern.ts",
+    "./focus-timer": "./src/focus-timer.ts",
     "./seed-patterns": "./src/seed-patterns.ts",
+    "./set": "./src/set.ts",
     "./shared-pattern": "./src/shared-pattern.ts",
     "./showcase-patterns": "./src/showcase-patterns.ts",
+    "./stations": "./src/stations.ts",
     "./transitions": "./src/transitions.ts",
     "./types": "./src/types.ts",
     "./validation": "./src/validation.ts"

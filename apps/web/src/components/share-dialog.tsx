@@ -1,4 +1,5 @@
 import { DEFAULT_HANDLE, MAX_HANDLE_LENGTH, MAX_SHARED_TITLE_LENGTH } from '@purple/core/shared-pattern'
+import { STATIONS } from '@purple/core/stations'
 import { useClipboardCopy } from '@purple/ui/use-clipboard-copy'
 import { useState, type FormEvent } from 'react'
 import {
@@ -20,6 +21,7 @@ export function ShareDialog(props: {
 }) {
   const [title, setTitle] = useState(props.title)
   const [handle, setHandle] = useState(loadHandle)
+  const [station, setStation] = useState('')
   const [sharedId, setSharedId] = useState(props.existingId)
   const turnstile = useTurnstile()
   const [submitting, setSubmitting] = useState(false)
@@ -42,7 +44,12 @@ export function ShareDialog(props: {
     setSubmitError(null)
     try {
       const id = await createSharedPattern(
-        { title: nextTitle, code: props.code, handle: nextHandle || null },
+        {
+          title: nextTitle,
+          code: props.code,
+          handle: nextHandle || null,
+          station: station || null,
+        },
         turnstile.token,
       )
       saveHandle(nextHandle)
@@ -138,6 +145,15 @@ export function ShareDialog(props: {
               maxLength={MAX_HANDLE_LENGTH}
               placeholder={DEFAULT_HANDLE}
             />
+          </label>
+          <label>
+            <span>STATION <small>OPTIONAL</small></span>
+            <select value={station} onChange={(event) => setStation(event.target.value)}>
+              <option value="">None</option>
+              {STATIONS.map(({ id, label, blurb }) => (
+                <option key={id} value={id}>{label}: {blurb}</option>
+              ))}
+            </select>
           </label>
           {errorAlert}
           <TurnstileFormEnd action="purple_share" turnstile={turnstile}>

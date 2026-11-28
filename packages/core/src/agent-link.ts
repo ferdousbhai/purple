@@ -15,6 +15,7 @@ import {
   parseJsonMembers,
   type JsonValue,
 } from "./json.ts";
+import { parseSetSections, type SetSection } from "./set.ts";
 
 export const AGENT_LINK_PROTOCOL = 1;
 /** Close code the relay uses when a newer tab claims the same pairing code.
@@ -26,6 +27,7 @@ export const AGENT_LINK_DEFAULT_PORT = 7723;
 export type AgentCall =
   | { method: "get_session" }
   | { method: "set_pattern"; code: string; title: string | null }
+  | { method: "queue_set"; sections: SetSection[] }
   | { method: "play" }
   | { method: "stop" };
 
@@ -35,12 +37,32 @@ export type AgentResponse =
   | { id: string; ok: true; result: JsonValue }
   | { id: string; ok: false; error: string };
 
+/** The set or station the tab is playing through on its own. */
+export type AgentSetSnapshot = {
+  kind: "set" | "station";
+  /** One-based position of the section that is playing. */
+  section: number;
+  sections: number;
+  title: string;
+  /** Null once the last section of a set is holding until more arrives. */
+  secondsLeft: number | null;
+};
+
+/** The listener's focus timer, so a set can be shaped around their session. */
+export type AgentTimerSnapshot = {
+  phase: "focus" | "break";
+  running: boolean;
+  secondsLeft: number;
+};
+
 /** What the studio reports for get_session. */
 export type AgentSessionSnapshot = {
   code: string;
   title: string;
   playbackState: string;
   playbackError: string | null;
+  set: AgentSetSnapshot | null;
+  timer: AgentTimerSnapshot | null;
 };
 
 /** What the studio reports for set_pattern. A rejected pattern is not an
@@ -48,6 +70,12 @@ export type AgentSessionSnapshot = {
 export type SetPatternOutcome =
   | { committed: true }
   | { committed: false; problems: string[] };
+
+/** What the studio reports for queue_set. One rejected section rejects the
+ * whole set, so the agent never has to work out which half is playing. */
+export type QueueSetOutcome =
+  | { queued: true; sections: number; minutes: number }
+  | { queued: false; problems: string[] };
 
 export function encodeAgentHello(): string {
   return JSON.stringify({ type: "hello", protocol: AGENT_LINK_PROTOCOL });
@@ -80,6 +108,10 @@ export function decodeAgentRequest(text: string): AgentRequest | null {
       if (!isJsonString(code)) return null;
       const title = fields.get("title");
       return { id, method, code, title: isJsonString(title) ? title : null };
+    }
+    case "queue_set": {
+      const parsed = parseSetSections(fields.get("sections"));
+      return parsed.ok ? { id, method, sections: parsed.sections } : null;
     }
     default:
       return null;

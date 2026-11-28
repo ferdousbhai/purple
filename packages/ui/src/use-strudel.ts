@@ -394,6 +394,9 @@ export function useStrudel(options: StrudelAudioOptions = {}) {
     [],
   );
 
+  /** The context playback runs on, once a gesture has created it. */
+  const getAudioContext = useCallback(() => audioCtxRef.current, []);
+
   return {
     activate,
     evaluate,
@@ -402,6 +405,7 @@ export function useStrudel(options: StrudelAudioOptions = {}) {
     getSchedulerPosition,
     getActiveSourceRanges,
     getOutputAnalyser,
+    getAudioContext,
   };
 }
 

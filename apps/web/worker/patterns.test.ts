@@ -65,6 +65,39 @@ describe('public pattern Worker', () => {
     expect(await shared.json()).toMatchObject({ viewerVote: 1, likes: 1 })
   })
 
+  it('files a share under a station and lists that station on its own', async () => {
+    const db = new PatternDatabase()
+    seedAcidRain(db)
+    const env = patternEnv(db)
+    const share = (station: string) => handlePatternRequest(
+      jsonRequest('/api/shares', 'POST', {
+        title: 'Desk lamp', code: 's("hh*4")', station, turnstileToken: 'verified',
+      }),
+      env,
+      validSiteverify(),
+    )
+
+    expect((await share('disco')).status).toBe(400)
+    const created = await share('focus')
+    expect(created.status).toBe(201)
+    const { id } = await created.json() as { id: string }
+
+    const station = await handlePatternRequest(
+      new Request('https://soundspurple.com/api/patterns?sort=top&station=focus'),
+      env,
+    )
+    expect(await station.json()).toMatchObject({
+      patterns: [{ id, station: 'focus' }],
+      nextCursor: null,
+    })
+    const everything = await handlePatternRequest(
+      new Request('https://soundspurple.com/api/patterns?station=disco'),
+      env,
+    )
+    const { patterns } = await everything.json() as { patterns: unknown[] }
+    expect(patterns).toHaveLength(2)
+  })
+
   it('rejects malformed, cross-origin and rate-limited writes', async () => {
     const db = new PatternDatabase()
     const env = patternEnv(db)
@@ -137,6 +170,7 @@ interface StoredPattern {
   title: string
   code: string
   handle?: string | null
+  station?: string | null
   createdAt: number
   likes: number
   dislikes: number
@@ -192,10 +226,10 @@ class PatternStatement {
 
   async run(): Promise<D1Result> {
     if (this.query.includes('INSERT INTO shared_patterns')) {
-      const [id, title, code, handle, createdAt] =
-        this.values as [string, string, string, string | null, number]
+      const [id, title, code, handle, station, createdAt] =
+        this.values as [string, string, string, string | null, string | null, number]
       this.db.patterns.set(id, {
-        id, title, code, handle, createdAt, likes: 0, dislikes: 0, score: 0,
+        id, title, code, handle, station, createdAt, likes: 0, dislikes: 0, score: 0,
       })
     } else if (this.query.includes('INSERT INTO pattern_votes')) {
       const [id, voterHash, value] = this.values as [string, string, number]
@@ -234,7 +268,11 @@ class PatternStatement {
       return d1Result(result as T[])
     }
     const voterHash = this.values[0] as string
+    const station = this.query.includes('p.station = ?')
+      ? this.values[1] as string
+      : null
     const patterns = [...this.db.patterns.values()]
+      .filter((pattern) => station === null || pattern.station === station)
       .sort((a, b) => b.createdAt - a.createdAt)
       .map((pattern) => this.withVote(pattern, voterHash))
     return d1Result(patterns as T[])

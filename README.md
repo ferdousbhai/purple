@@ -8,7 +8,7 @@ Use the hosted app at [soundspurple.com](https://soundspurple.com), or run it
 locally. Purple has no accounts and no server-side inference. Your saved
 patterns and the tab's pairing code stay in your browser. Patterns you share,
 from the SHARE button or through your agent's `share_pattern` tool, publish
-their title, Strudel code, and optional handle through Cloudflare D1 so anyone
+their title, Strudel code, and optional handle and station through Cloudflare D1 so anyone
 can play them. If you deliberately submit the feedback form, its
 category, message, and optional reply address are sent through a
 Turnstile-protected Cloudflare Worker to the maintainer's inbox.
@@ -34,10 +34,11 @@ codex mcp add purple --url https://soundspurple.com/mcp
 
 The client opens Purple in your browser and asks for one Allow click. That
 pairs it with the studio tab in that browser, and no code is ever typed. Then
-ask your agent for music. It reads Purple's Strudel reference, writes a
-pattern, plays it, and keeps the set evolving by crossfading into each next
-section. Keep the tab open; if sound is blocked, press `PLAY` once so the
-browser unlocks Web Audio.
+ask your agent for music. It reads Purple's Strudel reference and queues a
+whole set, which the tab plays section by section with crossfades after the
+agent's turn has ended. The editor follows along, so each section can be read,
+edited, and saved. Keep the tab open; if sound is blocked, press `PLAY` once
+so the browser unlocks Web Audio.
 
 Clients without MCP authorization support use the pairing URL shown under
 AGENT, then OTHER, in the studio: `https://soundspurple.com/mcp/<pairing-code>`.
@@ -46,6 +47,15 @@ Either way, the pairing code is minted in your browser and is the only way an
 agent reaches your tab; the Allow click puts it inside a signed token. The
 Worker signs those tokens with the `TOKEN_SECRET` secret. `packages/agent-bridge`
 is a fully offline alternative that runs the same tool surface over 127.0.0.1.
+
+## Listening without an agent
+
+[soundspurple.com/patterns](https://soundspurple.com/patterns) lists every
+shared pattern. Pick a station (focus, lo-fi, ambient, piano, energy, arcade)
+and press `PLAY STATION` to hear its patterns back to back, three minutes
+each. The strip under the top bar holds a focus timer, which your agent can
+read to shape a set around your breaks, and `LAYERS`, which mixes rain or
+noise under the music.
 
 ## Development
 
@@ -88,7 +98,7 @@ endpoint with its OAuth surface (`/authorize`, `/oauth/*`, `/.well-known/*`),
 the `/mcp/<code>` and `/link/<code>` pairing endpoints, `/llms.txt`, a
 stateless `/api/feedback` route, and the public pattern API. Feedback validates
 Cloudflare Turnstile and uses a fixed-destination email binding without storing
-submissions. Shared pattern titles, code, and handles, plus anonymous votes,
+submissions. Shared pattern titles, code, handles, and stations, plus anonymous votes,
 are stored in D1; OAuth tokens are signed with `TOKEN_SECRET` and never stored. Cloudflare
 Workers Builds deploys the site on pushes to `master` after running
 `pnpm run check`.

@@ -5,6 +5,8 @@ import {
   buildTransitionCode,
   DEFAULT_TRANSITION_CYCLES,
   getTransitionStartCycle,
+  HANDOFF_TRANSITION_CYCLES,
+  type TransitionStyle,
 } from "@purple/core/transitions";
 
 type AudioActivationResult =
@@ -88,6 +90,7 @@ export function usePlayback(options: StrudelAudioOptions = {}) {
     getSchedulerPosition,
     getActiveSourceRanges,
     getOutputAnalyser,
+    getAudioContext,
   } = useStrudel(options);
   const [state, dispatch] = useReducer(playbackReducer, INITIAL_PLAYBACK_STATE);
   const stateRef = useRef(state);
@@ -259,8 +262,10 @@ export function usePlayback(options: StrudelAudioOptions = {}) {
   const transition = useCallback(
     async (
       nextCode: string,
-      durationCycles = DEFAULT_TRANSITION_CYCLES,
+      style: TransitionStyle = "blend",
     ): Promise<EvalResult> => {
+      const durationCycles =
+        style === "blend" ? DEFAULT_TRANSITION_CYCLES : HANDOFF_TRANSITION_CYCLES;
       const current = stateRef.current;
       if (current.playbackState !== "playing" || !current.activeCode) {
         return play(nextCode);
@@ -284,6 +289,7 @@ export function usePlayback(options: StrudelAudioOptions = {}) {
             nextCode,
             startCycle,
             durationCycles,
+            style,
           );
         } catch (timingError) {
           const error =
@@ -364,6 +370,7 @@ export function usePlayback(options: StrudelAudioOptions = {}) {
     validatePattern: validate,
     getActiveSourceRanges,
     getOutputAnalyser,
+    getAudioContext,
   };
 }
 

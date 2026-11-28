@@ -33,6 +33,13 @@ import { AudioVisualizer } from '@purple/ui/audio-visualizer'
 import { hasUnappliedEditorChanges, isTransportActive } from '@purple/ui/use-playback'
 import type { PatternEditorProps } from '@purple/ui/pattern-editor'
 import type { WebPlayback } from '#/lib/playback'
+import {
+  playFailure,
+  queueSnapshot,
+  timerSnapshot,
+  type StudioSession,
+} from '#/lib/session'
+import { SessionBar } from './session-bar'
 
 const PatternEditor = lazy(async () => {
   const editor = await import('@purple/ui/pattern-editor')
@@ -80,16 +87,17 @@ export interface PurpleStudioProps {
   focusOnMount?: boolean
   navigate?: NavigateInApp
   /** Owned by the route so audio survives navigation between pages. */
-  playback: WebPlayback
+  session: StudioSession
   sharedPattern?: SharedPattern
 }
 
 export function PurpleStudio({
   focusOnMount,
   navigate,
-  playback,
+  session,
   sharedPattern,
 }: PurpleStudioProps) {
+  const { playback, queue } = session
   const [agentLink] = useState<AgentLinkSettings>(loadAgentLinkSettings)
   // The pairing panel is the whole session pane. It steps aside once an agent
   // is actually driving the tab, and the topbar badge brings it back.
@@ -157,6 +165,8 @@ export function PurpleStudio({
   codeRef.current = code
   const patternNameRef = useRef(patternName)
   patternNameRef.current = patternName
+  /** The queued-set section the editor last loaded, while it is following. */
+  const followedCodeRef = useRef<string | null>(null)
   // One set of handlers serves the relay link and the page's WebMCP tools.
   const agentHandlers: AgentLinkHandlers = {
     getSession: () => ({
@@ -164,6 +174,8 @@ export function PurpleStudio({
       title: patternNameRef.current,
       playbackState: playback.playbackState,
       playbackError: playback.error,
+      set: queueSnapshot(queue.position, Date.now()),
+      timer: timerSnapshot(session.timer.timer, Date.now()),
     }),
     setPattern: async (rawCode, rawTitle) => {
       const nextCode = validatePatternCode(rawCode)
@@ -189,13 +201,42 @@ export function PurpleStudio({
       }
       return { committed: true }
     },
+    queueSet: async (sections) => {
+      const problems: string[] = []
+      for (const [index, section] of sections.entries()) {
+        // Null means the engine is not up yet; play-time errors stay the net.
+        const found = await playback.validatePattern(section.code)
+        for (const problem of found ?? []) {
+          problems.push(`Section ${index + 1}: ${describeValidationProblem(problem)}`)
+        }
+      }
+      if (problems.length > 0) return { queued: false, problems }
+      const opening = sections[0]
+      if (opening) {
+        // Show the set's opening at once; the rest follow as they come in.
+        followedCodeRef.current = opening.code
+        codeRef.current = opening.code
+        commitCode(opening.code)
+      }
+      const result = await queue.start({
+        kind: 'set',
+        label: 'SET',
+        sections: sections.map((section, index) => ({
+          code: section.code,
+          title: section.title ?? `Section ${index + 1}`,
+          durationMs: section.minutes * 60_000,
+        })),
+      })
+      if (!result.ok) throw new Error(playFailure(result))
+      return {
+        queued: true,
+        sections: sections.length,
+        minutes: sections.reduce((total, section) => total + section.minutes, 0),
+      }
+    },
     play: async () => {
       const result = await playback.transition(codeRef.current)
-      if (result.ok) return { ok: true }
-      if (result.kind === 'cancelled') {
-        return { ok: false, error: 'Playback was interrupted by another action.' }
-      }
-      return { ok: false, error: result.error }
+      return result.ok ? { ok: true } : { ok: false, error: playFailure(result) }
     },
     stop: () => playback.stop(),
   }
@@ -212,6 +253,26 @@ export function PurpleStudio({
     // editor. Reopening stays a deliberate click on the topbar badge.
     if (agentLinked) setAgentPanelOpen(false)
   }, [agentLinked])
+
+  // The editor follows a queued set section by section, so every one can be
+  // read, edited and saved; an edit the listener has not applied stops it.
+  const setSection = queue.position?.queue.kind === 'set'
+    ? queue.position.queue.sections[queue.position.index]
+    : undefined
+  useEffect(() => {
+    if (!setSection) {
+      followedCodeRef.current = null
+      return
+    }
+    const followed = followedCodeRef.current
+    if (followed !== null && codeRef.current !== followed) return
+    followedCodeRef.current = setSection.code
+    codeRef.current = setSection.code
+    commitCode(setSection.code)
+    commitCustomTitle(setSection.title)
+    setOriginShareId(null)
+    syncSharedPatternUrl(null)
+  }, [commitCode, commitCustomTitle, setSection])
 
   const libraryPattern = savedPatterns.find(
     (pattern) =>
@@ -420,6 +481,8 @@ export function PurpleStudio({
           </button>
         </div>
       </header>
+
+      <SessionBar session={session} />
 
       {feedbackOpen ? (
         <Suspense fallback={null}>

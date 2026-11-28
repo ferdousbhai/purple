@@ -13,8 +13,15 @@ function stubHandlers(overrides: Partial<AgentLinkHandlers> = {}): AgentLinkHand
       title: "Four Floor",
       playbackState: "stopped",
       playbackError: null,
+      set: null,
+      timer: null,
     }),
     setPattern: async () => ({ committed: true }),
+    queueSet: async (sections) => ({
+      queued: true,
+      sections: sections.length,
+      minutes: 0,
+    }),
     play: async () => ({ ok: true }),
     stop: () => {},
     ...overrides,
@@ -39,6 +46,8 @@ describe("answerAgentRequest", () => {
         title: "Four Floor",
         playbackState: "stopped",
         playbackError: null,
+        set: null,
+        timer: null,
       },
     });
   });
@@ -102,6 +111,7 @@ describe("registerWebMcpTools", () => {
       "get_strudel_reference",
       "get_session",
       "set_pattern",
+      "queue_set",
       "play",
       "stop",
     ]);

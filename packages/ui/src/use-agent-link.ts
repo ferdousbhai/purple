@@ -14,8 +14,10 @@ import {
   type AgentCall,
   type AgentRequest,
   type AgentSessionSnapshot,
+  type QueueSetOutcome,
   type SetPatternOutcome,
 } from "@purple/core/agent-link";
+import type { SetSection } from "@purple/core/set";
 import { errorMessage } from "@purple/core/error";
 import type { JsonValue } from "@purple/core/json";
 
@@ -24,6 +26,7 @@ type AgentPlayOutcome = { ok: true } | { ok: false; error: string };
 export interface AgentLinkHandlers {
   getSession(): AgentSessionSnapshot;
   setPattern(code: string, title: string | null): Promise<SetPatternOutcome>;
+  queueSet(sections: SetSection[]): Promise<QueueSetOutcome>;
   play(): Promise<AgentPlayOutcome>;
   stop(): void;
 }
@@ -61,6 +64,8 @@ export async function dispatchAgentCall(
       return handlers.getSession();
     case "set_pattern":
       return handlers.setPattern(request.code, request.title);
+    case "queue_set":
+      return handlers.queueSet(request.sections);
     case "play": {
       const outcome = await handlers.play();
       if (!outcome.ok) throw new Error(outcome.error);

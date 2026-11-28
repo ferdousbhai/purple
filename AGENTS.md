@@ -19,14 +19,19 @@ Local-first browser studio where the visitor's own MCP agent writes and plays St
 - `packages/ui/src/use-web-mcp.ts`: WebMCP, the same tools (minus `share_pattern`) registered on the studio page via `document.modelContext` and run through the same handlers
 - `packages/ui/src/safe-strudel.ts`: allowlisted Strudel interpreter
 - `packages/ui/src/use-playback.ts`: playback, crossfades, and derived transport state
+- `packages/core/src/set.ts` and `packages/ui/src/use-section-queue.ts`: the `queue_set` wire shape and the queue that plays a set or a station through unattended
+- `packages/core/src/stations.ts`, `packages/core/src/seed-patterns.ts`, and `scripts/seed-patterns.mjs`: the station list, the seeded gallery, and the generator for the seed migration
+- `packages/core/src/focus-timer.ts`, `packages/ui/src/use-focus-timer.ts`, and `packages/ui/src/use-ambient-layers.ts`: the focus timer and the synthesized background layers
+- `apps/web/src/lib/session.ts` and `apps/web/src/components/session-bar.tsx`: the state that outlives a route change and the strip that shows it
 - `packages/ui/src/session-store.ts`: working-pattern persistence
 - `apps/web/migrations/` and `apps/web/cloudflare.config.ts`: public-pattern schema and Worker bindings
 
 ## Boundaries
 
 - Purple runs no inference. The agent is the composer; the studio validates, plays, and stores. A browser-minted pairing code is the only way a remote agent reaches a tab (a browser agent already on the page uses the WebMCP tools instead): it travels either inside a token the person's own browser approved on `/authorize`, or pasted as `/mcp/<code>`. The Worker keeps no accounts and no token tables; every OAuth artifact is a signed payload. The relay (or the offline purple-mcp bridge) carries nothing but session state and pattern code.
-- The personal library and the working pattern stay in the browser. Only a share publishes a title, code, and handle to D1: the SHARE button behind Turnstile, or the agent's `share_pattern` tool through the hosted relay, rate-limited per pairing code.
-- A set keeps evolving because `AGENT_INSTRUCTIONS` says so: both MCP front ends advertise them on initialize, and the studio holds no autoplay loop of its own.
+- The personal library and the working pattern stay in the browser. Only a share publishes a title, code, handle, and station to D1: the SHARE button behind Turnstile, or the agent's `share_pattern` tool through the hosted relay, rate-limited per pairing code.
+- A set keeps evolving because `AGENT_INSTRUCTIONS` says so: both MCP front ends advertise them on initialize. The tab's queue only plays code that already exists, in order and by the clock: a set its agent handed over with `queue_set`, or a station of shared patterns. It never writes or alters a pattern, and anything else that takes the transport ends it.
+- A share may carry one station from `packages/core/src/stations.ts`. Station ids are stored in D1 and checked by the `0003` migration, so add to the list with a new migration and never rename one. The seed list is append-only for the same reason: ids derive from titles.
 - Keep browser composition in `apps/web`, dependency-free product logic in `packages/core`, and React, editor, Strudel, playback, and persistence modules in `packages/ui`.
 - Browser audio activation and iOS behavior belong in `apps/web/src/lib/media-channel.ts`; safe evaluation belongs in `packages/ui/src/safe-strudel.ts`.
 
