@@ -111,29 +111,30 @@ function buildGraph(context: AudioContext): LayerGraph {
   source.connect(direct).connect(pink);
   pink.connect(gains.pink);
 
-  // Rain: the hiss of the fall (band-limited white) over a soft low wash,
-  // with a slow swell so it never sits perfectly still.
+  // Rain: a soft, dark hiss for the fall over a wider mid wash for the
+  // surface it lands on, with a slow swell so it never sits perfectly still.
+  // Measured, it peaks between 1 and 4 kHz; white noise peaks above that.
   const hiss = context.createBiquadFilter();
   hiss.type = "highpass";
-  hiss.frequency.value = 1_400;
+  hiss.frequency.value = 700;
   hiss.Q.value = 0.5;
   const air = context.createBiquadFilter();
   air.type = "lowpass";
-  air.frequency.value = 9_000;
+  air.frequency.value = 3_500;
   const wash = context.createBiquadFilter();
   wash.type = "bandpass";
   wash.frequency.value = 450;
   wash.Q.value = 0.6;
   const washLevel = context.createGain();
-  washLevel.gain.value = 0.5;
+  washLevel.gain.value = 1.6;
   const rain = context.createGain();
-  rain.gain.value = 0.3;
+  rain.gain.value = 0.4;
   source.connect(hiss).connect(air).connect(rain);
   source.connect(wash).connect(washLevel).connect(rain);
   const swell = context.createOscillator();
   swell.frequency.value = 0.11;
   const swellDepth = context.createGain();
-  swellDepth.gain.value = 0.06;
+  swellDepth.gain.value = 0.08;
   swell.connect(swellDepth).connect(rain.gain);
   rain.connect(gains.rain);
 

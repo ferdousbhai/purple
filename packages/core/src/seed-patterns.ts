@@ -301,34 +301,34 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
     title: "Morning Pages",
     station: "piano",
     code: `stack(
-  n("<[0 4 7 4] [2 5 9 5] [-3 0 4 0] [-1 2 5 2]>").scale("C4:major").s("piano").velocity("[.9 .6 .75 .6]").gain(.55).room(.5),
-  note("<c2 d2 a1 g1>").s("piano").gain(.5).room(.5)
+  n("<[0 4 7 4] [2 5 9 5] [-3 0 4 0] [-1 2 5 2]>").scale("C4:major").s("piano").velocity("[.9 .6 .75 .6]").gain(2.4).room(.5),
+  note("<c2 d2 a1 g1>").s("piano").gain(1.8).room(.5)
 ).cpm(66/4)`,
   },
   {
     title: "Empty Hall",
     station: "piano",
     code: `stack(
-  chord("<Dm9 Bb^7 F^7 C7>/2").voicing().arp("0 2 1 3 2 1").s("piano").gain(.5).room(.8).roomsize(6).lpf(3000),
-  note("<d2 bb1 f2 c2>/2").s("piano").gain(.45).room(.8).roomsize(6),
-  note("<~ a5 ~ [f5 e5]>/2").s("piano").gain(.3).delay(".5:.5:.4").room(.8)
+  chord("<Dm9 Bb^7 F^7 C7>/2").voicing().arp("0 2 1 3 2 1").s("piano").gain(1.3).room(.8).roomsize(6).lpf(3000),
+  note("<d2 bb1 f2 c2>/2").s("piano").gain(1.2).room(.8).roomsize(6),
+  note("<~ a5 ~ [f5 e5]>/2").s("piano").gain(.8).delay(".5:.5:.4").room(.8)
 ).cpm(56/4)`,
   },
   {
     title: "Left Hand Waltz",
     station: "piano",
     code: `stack(
-  note("<[c2 [e3,g3] [e3,g3]] [a1 [e3,a3] [e3,a3]] [f1 [f3,a3] [f3,a3]] [g1 [d3,g3] [d3,g3]]>").s("piano").gain(.5).room(.4),
-  n("<[4 ~ 2] [0 ~ ~] [5 4 2] [1 ~ ~]>").scale("C5:major").s("piano").gain(.5).room(.5).delay(".2:.33:.3")
+  note("<[c2 [e3,g3] [e3,g3]] [a1 [e3,a3] [e3,a3]] [f1 [f3,a3] [f3,a3]] [g1 [d3,g3] [d3,g3]]>").s("piano").gain(.9).room(.4),
+  n("<[4 ~ 2] [0 ~ ~] [5 4 2] [1 ~ ~]>").scale("C5:major").s("piano").gain(.9).room(.5).delay(".2:.33:.3")
 ).cpm(108/3)`,
   },
   {
     title: "Blue Hour",
     station: "piano",
     code: `stack(
-  chord("<Am9 D13 G^7 E7>").voicing().s("piano").struct("x ~ ~ [~ x] ~ x ~ ~").gain(.45).room(.5).lpf(2600),
-  note("<a1 d2 g1 e1>").s("piano").struct("x ~ ~ ~ x ~ ~ ~").gain(.5),
-  n("<[~ 4 7 9] [~ 7 4 2] [~ 2 4 6] [~ 4 3 1]>").scale("A4:minor").s("piano").gain(.4).delay(".25:.375:.3").sometimesBy(.3, x => x.add(note(12)))
+  chord("<Am9 D13 G^7 E7>").voicing().s("piano").struct("x ~ ~ [~ x] ~ x ~ ~").gain(.8).room(.5).lpf(2600),
+  note("<a1 d2 g1 e1>").s("piano").struct("x ~ ~ ~ x ~ ~ ~").gain(.9),
+  n("<[~ 4 7 9] [~ 7 4 2] [~ 2 4 6] [~ 4 3 1]>").scale("A4:minor").s("piano").gain(.75).delay(".25:.375:.3").sometimesBy(.3, x => x.add(note(12)))
 ).cpm(70/4)`,
   },
   {

@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest'
 import { seedSql } from '../../../scripts/seed-patterns.mjs'
 
 describe('station seeds', () => {
-  it('ships the migration the seed script writes', async () => {
+  it('ships the seeds as they stand in its newest seed migration', async () => {
     const migration = await readFile(
-      new URL('../migrations/0004_seed_stations.sql', import.meta.url),
+      new URL('../migrations/0005_seed_piano_levels.sql', import.meta.url),
       'utf8',
     )
     expect(migration).toBe(seedSql())
