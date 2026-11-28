@@ -729,6 +729,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: 48px; padding: 8px 12px; border-top: 1px solid var(--border);
 }
+.pattern-card mark { color: inherit; }
+/* The playing card carries the studio's visualizer, cut down to a strip. */
+.pattern-card .audio-visualizer {
+  flex: none; height: 64px; min-height: 0; padding: 0 8px 8px;
+  border-top: 0; background: none;
+}
+.pattern-card .audio-visualizer figcaption { display: none; }
 .pattern-card-actions { display: flex; align-items: center; gap: 4px; }
 .card-play, .card-open, .pattern-votes button {
   transition: color var(--t-color), background var(--t-color), transform var(--t-move);

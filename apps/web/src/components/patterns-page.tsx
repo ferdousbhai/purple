@@ -7,7 +7,9 @@ import {
 } from '@purple/core/shared-pattern'
 import { STATION_TRACK_MS, STATIONS, stationLabel } from '@purple/core/stations'
 import type { QueueSection, SectionQueue } from '@purple/ui/use-section-queue'
+import { AudioVisualizer } from '@purple/ui/audio-visualizer'
 import { PurpleMark } from '@purple/ui/purple-mark'
+import { PlayingCode } from './playing-code'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { InternalLink, type NavigateInApp } from './internal-link'
 import { unlockMediaChannel } from '#/lib/media-channel'
@@ -60,6 +62,7 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [votePending, setVotePending] = useState<Set<string>>(() => new Set())
   const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const [requestedCode, setRequestedCode] = useState<string | null>(null)
   const loadMoreControllerRef = useRef<AbortController | null>(null)
   const mainRef = useRef<HTMLElement | null>(null)
   const library = usePatterns()
@@ -183,29 +186,23 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
     }
   }
 
-  const togglePlayback = (pattern: SharedPattern) => {
-    // Start the hidden media channel in the click itself for iOS WebKit.
-    unlockMediaChannel()
-    const active = playback.activeCode === pattern.code && playbackActive
-    if (active) {
-      playback.stop()
-      return
-    }
-    void playback.play(pattern.code)
-  }
-
   const stationName = (station && stationLabel(station)) ?? 'ALL PATTERNS'
+  // The pattern a click asked for, until the engine reports it as playing.
+  const startingCode = playback.playbackState === 'loading' ? requestedCode : null
+  const isPlaying = (pattern: SharedPattern) =>
+    startingCode === null
+      ? playback.activeCode === pattern.code && playbackActive
+      : startingCode === pattern.code
   const stationPlaying =
-    queue.position?.queue.kind === 'station' &&
-    queue.position.queue.label === stationName
+    startingCode !== null ||
+    (queue.position?.queue.kind === 'station' &&
+      queue.position.queue.label === stationName)
 
-  const toggleStation = () => {
+  /** Play this view as a station from the pattern at `index`: the card that
+   * was pressed, or the first one for the station key. */
+  const playFrom = (index: number) => {
     // Start the hidden media channel in the click itself for iOS WebKit.
     unlockMediaChannel()
-    if (stationPlaying) {
-      playback.stop()
-      return
-    }
     // What is on the page starts at once, inside the click; the rest of the
     // feed joins the end of the queue as it loads.
     const tracks: SectionQueue = {
@@ -213,8 +210,9 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
       label: stationName,
       sections: patterns.map(stationTrack),
     }
+    setRequestedCode(patterns[index]?.code ?? null)
     const loadRest = async () => {
-      if (!(await queue.start(tracks)).ok) return
+      if (!(await queue.start(tracks, index)).ok) return
       let cursor = nextCursor
       for (let page = 1; cursor && page < MAX_STATION_PAGES; page++) {
         const next = await fetchPatternPage(sort, cursor, undefined, station)
@@ -344,7 +342,7 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
             className={`transport ${stationPlaying ? 'stop' : 'start'}`}
             disabled={patterns.length === 0}
             title="Plays these patterns back to back, three minutes each"
-            onClick={toggleStation}
+            onClick={() => (stationPlaying ? playback.stop() : playFrom(0))}
           >
             {stationPlaying ? '■ STOP STATION' : '▶ PLAY STATION'}
           </button>
@@ -389,8 +387,9 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
           </section>
         ) : (
           <section className="pattern-card-grid" aria-label="Public patterns">
-            {patterns.map((pattern) => {
-              const playing = playback.activeCode === pattern.code && playbackActive
+            {patterns.map((pattern, index) => {
+              const playing = isPlaying(pattern)
+              const live = playing && playback.playbackState === 'playing'
               const liked = pattern.viewerVote === 1
               return (
                 <article className={`pattern-card ${playing ? 'playing' : ''}`} key={pattern.id}>
@@ -407,14 +406,24 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
                         </time>
                       </p>
                     </header>
-                    <pre>{pattern.code}</pre>
+                    {live ? (
+                      <PlayingCode
+                        code={pattern.code}
+                        getActiveSourceRanges={playback.getActiveSourceRanges}
+                      />
+                    ) : (
+                      <pre>{pattern.code}</pre>
+                    )}
                   </div>
+                  {playing ? (
+                    <AudioVisualizer active={live} getAnalyser={playback.getOutputAnalyser} />
+                  ) : null}
                   <footer>
                     <div className="pattern-card-actions">
                       <button
                         className={`card-play ${playing ? 'stop' : ''}`}
                         aria-label={`${playing ? 'Stop' : 'Play'} ${pattern.title}`}
-                        onClick={() => togglePlayback(pattern)}
+                        onClick={() => (playing ? playback.stop() : playFrom(index))}
                       >
                         {playing ? '■ STOP' : '▶ PLAY'}
                       </button>

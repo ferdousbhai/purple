@@ -34,6 +34,7 @@ export interface QueuePosition {
 export interface QueueTransport {
   playbackState: PlaybackState;
   activeCode: string;
+  play(code: string): Promise<EvalResult>;
   transition(code: string, style?: TransitionStyle): Promise<EvalResult>;
 }
 
@@ -66,15 +67,23 @@ export function useSectionQueue(transport: QueueTransport) {
   }, []);
 
   const playSection = useCallback(
-    async (queue: SectionQueue, index: number, run: number): Promise<EvalResult> => {
+    async (
+      queue: SectionQueue,
+      index: number,
+      run: number,
+      entry: "cut" | "fade",
+    ): Promise<EvalResult> => {
       const section = queue.sections[index];
       if (!section) return CANCELLED;
       busyRef.current = true;
       expectedCodeRef.current = section.code;
-      const result = await transportRef.current.transition(
-        section.code,
-        queue.kind === "station" ? "handoff" : "blend",
-      );
+      const transport = transportRef.current;
+      const result = await (entry === "cut"
+        ? transport.play(section.code)
+        : transport.transition(
+            section.code,
+            queue.kind === "station" ? "handoff" : "blend",
+          ));
       if (run !== runRef.current) return CANCELLED;
       if (!result.ok) return result;
       busyRef.current = false;
@@ -91,12 +100,21 @@ export function useSectionQueue(transport: QueueTransport) {
     [],
   );
 
-  /** Start `queue` from its first section, replacing whatever was queued. */
+  /**
+   * Start `queue` at `index`, replacing whatever was queued. A station track
+   * is something the listener just picked, so it starts at once; a set blends
+   * in from what is playing.
+   */
   const start = useCallback(
-    async (queue: SectionQueue): Promise<EvalResult> => {
+    async (queue: SectionQueue, index = 0): Promise<EvalResult> => {
       runRef.current += 1;
       const run = runRef.current;
-      const result = await playSection(queue, 0, run);
+      const result = await playSection(
+        queue,
+        index,
+        run,
+        queue.kind === "station" ? "cut" : "fade",
+      );
       if (!result.ok && run === runRef.current) clear();
       return result;
     },
@@ -111,7 +129,7 @@ export function useSectionQueue(transport: QueueTransport) {
     // A section that no longer evaluates is passed over; anything else that
     // stops the handover (a takeover, blocked audio) ends the queue.
     for (let tries = from.queue.sections.length; index !== null && tries > 0; tries--) {
-      const result = await playSection(from.queue, index, run);
+      const result = await playSection(from.queue, index, run, "fade");
       if (result.ok || run !== runRef.current) return;
       if (result.kind !== "evaluation") break;
       index = nextQueueIndex(from.queue, index);
