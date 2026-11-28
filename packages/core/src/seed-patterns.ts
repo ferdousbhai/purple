@@ -113,15 +113,6 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
 ).cpm(70/4)`,
   },
   {
-    title: "Long Division",
-    mood: "focus",
-    code: `stack(
-  n("{0 3 5 7 9}%8".add("<0 0 2 0>/4")).scale("A3:minor:pentatonic").s("triangle").decay(.2).sustain(0).gain(.35).delay(".25:.25:.35").lpf(1800),
-  note("<a1 a1 f1 g1>/4").s("sawtooth").lpf(220).attack(.3).release(1.5).gain(.5),
-  s("sbd ~ ~ sbd ~ ~ sbd ~").gain(.3).lpf(180)
-).cpm(84/4)`,
-  },
-  {
     title: "Graph Paper",
     mood: "focus",
     code: `stack(
@@ -270,4 +261,5 @@ export const RETIRED_SEED_TITLES: readonly string[] = [
   "First Light",
   "Kyoto Rain",
   "Sitar Dusk",
+  "Long Division",
 ];
