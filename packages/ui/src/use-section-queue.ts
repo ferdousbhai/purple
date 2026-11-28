@@ -1,6 +1,6 @@
 /**
  * Plays a queue of sections through unattended: a set an agent queued, or a
- * station from the public feed. The queue holds only code someone already
+ * run of patterns from the public feed. The queue holds only code someone already
  * wrote and moves on by the clock; it composes nothing. Whatever else takes
  * the transport (PLAY, STOP, an agent's own play) ends the queue.
  */
@@ -15,9 +15,9 @@ export interface QueueSection {
 }
 
 export interface SectionQueue {
-  /** A set crossfades at one tempo and holds its last section; a station
+  /** A set crossfades at one tempo and holds its last section; the feed
    * fades each track out before the next and starts over at the end. */
-  kind: "set" | "station";
+  kind: "set" | "feed";
   label: string;
   sections: readonly QueueSection[];
 }
@@ -43,7 +43,7 @@ const CANCELLED: EvalResult = { ok: false, kind: "cancelled" };
 /** Where the queue goes after `index`, or null when it stays put. */
 export function nextQueueIndex(queue: SectionQueue, index: number): number | null {
   const count = queue.sections.length;
-  if (queue.kind === "station") return count > 1 ? (index + 1) % count : null;
+  if (queue.kind === "feed") return count > 1 ? (index + 1) % count : null;
   return index + 1 < count ? index + 1 : null;
 }
 
@@ -82,7 +82,7 @@ export function useSectionQueue(transport: QueueTransport) {
         ? transport.play(section.code)
         : transport.transition(
             section.code,
-            queue.kind === "station" ? "handoff" : "blend",
+            queue.kind === "feed" ? "handoff" : "blend",
           ));
       if (run !== runRef.current) return CANCELLED;
       if (!result.ok) return result;
@@ -101,7 +101,7 @@ export function useSectionQueue(transport: QueueTransport) {
   );
 
   /**
-   * Start `queue` at `index`, replacing whatever was queued. A station track
+   * Start `queue` at `index`, replacing whatever was queued. A feed track
    * is something the listener just picked, so it starts at once; a set blends
    * in from what is playing.
    */
@@ -113,7 +113,7 @@ export function useSectionQueue(transport: QueueTransport) {
         queue,
         index,
         run,
-        queue.kind === "station" ? "cut" : "fade",
+        queue.kind === "feed" ? "cut" : "fade",
       );
       if (!result.ok && run === runRef.current) clear();
       return result;

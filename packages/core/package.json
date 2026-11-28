@@ -15,7 +15,7 @@
     "./set": "./src/set.ts",
     "./shared-pattern": "./src/shared-pattern.ts",
     "./showcase-patterns": "./src/showcase-patterns.ts",
-    "./stations": "./src/stations.ts",
+    "./moods": "./src/moods.ts",
     "./transitions": "./src/transitions.ts",
     "./types": "./src/types.ts",
     "./validation": "./src/validation.ts"

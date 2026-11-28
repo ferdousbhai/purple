@@ -14,7 +14,7 @@ type Panel = 'timer' | 'layers'
 
 /**
  * The strip under the topbar on every page: the focus timer, whatever set or
- * station is playing through, and the background layers.
+ * feed is playing through, and the background layers.
  */
 export function SessionBar({ session }: { session: StudioSession }) {
   const { queue, timer, layers } = session

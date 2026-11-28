@@ -125,7 +125,7 @@ describe("handleMcpMessage", () => {
     const reply = await handleMcpMessage(
       rpc("tools/call", {
         name: "share_pattern",
-        arguments: { handle: "dj_anon", station: "energy" },
+        arguments: { handle: "dj_anon", mood: "energy" },
       }),
       callAgent,
       publish,
@@ -135,7 +135,7 @@ describe("handleMcpMessage", () => {
       title: "Night Shift",
       code: 's("bd*4")',
       handle: "dj_anon",
-      station: "energy",
+      mood: "energy",
     });
     expect(reply).toMatchObject({
       result: {

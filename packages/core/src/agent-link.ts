@@ -37,9 +37,9 @@ export type AgentResponse =
   | { id: string; ok: true; result: JsonValue }
   | { id: string; ok: false; error: string };
 
-/** The set or station the tab is playing through on its own. */
+/** The set, or the run of feed patterns, the tab is playing through on its own. */
 export type AgentSetSnapshot = {
-  kind: "set" | "station";
+  kind: "set" | "feed";
   /** One-based position of the section that is playing. */
   section: number;
   sections: number;

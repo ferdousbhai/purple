@@ -12,10 +12,10 @@ export function getTransitionStartCycle(currentCycle: number): number {
 
 /** How one section hands over to the next. A blend plays both at once, so it
  * needs one tempo; a handoff fades the first out before the second comes in,
- * which is what unrelated patterns (a station's tracks) need. */
+ * which is what unrelated patterns (the feed's tracks) need. */
 export type TransitionStyle = "blend" | "handoff";
 
-/** A station moves between unrelated tracks: eight seconds out, eight in. */
+/** The feed moves between unrelated tracks: eight seconds out, eight in. */
 export const HANDOFF_TRANSITION_CYCLES = 8;
 
 export function buildTransitionCode(

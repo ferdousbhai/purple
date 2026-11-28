@@ -25,7 +25,7 @@ import {
   MIN_SECTION_MINUTES,
   parseSetSections,
 } from "./set.ts";
-import { STATION_IDS } from "./stations.ts";
+import { MOOD_IDS } from "./moods.ts";
 import { STRUDEL_REFERENCE } from "./strudel-reference.ts";
 import { DEFAULT_TRANSITION_CYCLES } from "./transitions.ts";
 
@@ -341,10 +341,10 @@ export const AGENT_TOOLS: AgentToolDefinition[] = [
             `Poster name shown on the feed, at most ${MAX_HANDLE_LENGTH} characters; ` +
             `${DEFAULT_HANDLE} by default.`,
         },
-        station: {
+        mood: {
           type: "string",
           description:
-            `Optional mood to file it under, so it joins that station: ${STATION_IDS.join(", ")}.`,
+            `Optional mood to file it under on the feed: ${MOOD_IDS.join(", ")}.`,
         },
       },
       required: [],
@@ -362,7 +362,7 @@ type AgentToolPlan =
       timeoutMs: number;
       title: string | null;
       handle: string | null;
-      station: string | null;
+      mood: string | null;
     };
 
 /**
@@ -391,7 +391,7 @@ export function planAgentToolCall(
         timeoutMs: AGENT_CALL_TIMEOUTS_MS.get_session,
         title: jsonText(args?.get("title")),
         handle: jsonText(args?.get("handle")),
-        station: jsonText(args?.get("station")),
+        mood: jsonText(args?.get("mood")),
       };
     case "set_pattern": {
       const code = jsonText(args?.get("code"));

@@ -670,13 +670,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 .pattern-sort button.active {
   color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
-.station-row {
+.mood-row {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   margin-bottom: 16px;
 }
-.station-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.station-row .transport { flex: none; }
-.pattern-station { color: var(--accent) !important; letter-spacing: 0.08em; }
+.mood-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mood-row .transport { flex: none; }
+.pattern-mood { color: var(--accent) !important; letter-spacing: 0.08em; }
 .patterns-error { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .patterns-error span { flex: 1; min-width: 0; }
 .patterns-error .chrome { flex: none; color: var(--hot); }
@@ -821,7 +821,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
   .patterns-content { width: min(100% - 24px, 1380px); padding-top: 16px; }
   .session-bar { padding-inline: 8px; gap: 8px; }
   .now-label { display: none; }
-  .station-row { align-items: stretch; flex-direction: column; }
+  .mood-row { align-items: stretch; flex-direction: column; }
   .patterns-intro { align-items: start; flex-direction: column; gap: 16px; }
   .pattern-sort { align-self: stretch; }
   .pattern-sort button { flex: 1; }

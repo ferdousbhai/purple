@@ -1,7 +1,7 @@
 // Writes the migration that loads SEED_PATTERNS into shared_patterns:
 //   node scripts/seed-patterns.mjs > apps/web/migrations/<next>_seed_<what>.sql
 // Ids derive from titles, so a row that is already there keeps its votes and
-// date and takes the seed's code and station. A test holds the newest seed
+// date and takes the seed's code and mood. A test holds the newest seed
 // migration to this output; applied migrations are history and stay as they
 // are, so a change to the seeds always goes out as a new one.
 import { createHash } from "node:crypto";
@@ -22,15 +22,15 @@ function sql(value) {
 }
 
 export function seedSql() {
-  const rows = SEED_PATTERNS.map(({ title, code, station }, index) => {
+  const rows = SEED_PATTERNS.map(({ title, code, mood }, index) => {
     // Array order is gallery order under FRESH: the first entry is the newest.
     const createdAt = SEEDED_AT - index * MINUTE_MS;
-    return `(${[shareId(title), title, code, "Purple", station, createdAt].map(sql).join(", ")})`;
+    return `(${[shareId(title), title, code, "Purple", mood, createdAt].map(sql).join(", ")})`;
   });
   return (
-    "INSERT INTO shared_patterns (id, title, code, handle, station, created_at) VALUES\n" +
+    "INSERT INTO shared_patterns (id, title, code, handle, mood, created_at) VALUES\n" +
     `${rows.join(",\n")}\n` +
-    "ON CONFLICT (id) DO UPDATE SET code = excluded.code, station = excluded.station;\n"
+    "ON CONFLICT (id) DO UPDATE SET code = excluded.code, mood = excluded.mood;\n"
   );
 }
 

@@ -1,7 +1,7 @@
 import {
   isShareId,
   parsePatternSort,
-  parseStationFilter,
+  parseMoodFilter,
   parseSharedPattern,
   parseSharedPatternDraft,
   PATTERN_PAGE_SIZE,
@@ -48,7 +48,7 @@ interface PatternRow {
   title: string
   code: string
   handle: string | null
-  station: string | null
+  mood: string | null
   createdAt: number
   likes: number
   dislikes: number
@@ -189,9 +189,9 @@ export async function publishSharedPattern(
   const createdAt = Date.now()
   const id = randomShareId()
   await env.PATTERNS_DB.prepare(
-    `INSERT INTO shared_patterns (id, title, code, handle, station, created_at)
+    `INSERT INTO shared_patterns (id, title, code, handle, mood, created_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
-  ).bind(id, draft.title, draft.code, draft.handle, draft.station, createdAt).run()
+  ).bind(id, draft.title, draft.code, draft.handle, draft.mood, createdAt).run()
   console.log(JSON.stringify({ event: 'pattern_shared', requestId, id }))
   return id
 }
@@ -215,7 +215,7 @@ async function getPattern(
 async function listPatterns(request: Request, env: PatternEnv): Promise<Response> {
   const url = new URL(request.url)
   const sort = parsePatternSort(url.searchParams.get('sort'))
-  const station = parseStationFilter(url.searchParams.get('station'))
+  const mood = parseMoodFilter(url.searchParams.get('mood'))
   const cursorValue = url.searchParams.get('cursor')
   const cursor = cursorValue ? decodeCursor(cursorValue, sort) : null
   if (cursorValue && !cursor) {
@@ -223,7 +223,7 @@ async function listPatterns(request: Request, env: PatternEnv): Promise<Response
   }
 
   const voter = await getVoter(request)
-  const query = pageQuery(sort, cursor, station)
+  const query = pageQuery(sort, cursor, mood)
   const result = await env.PATTERNS_DB.prepare(query.sql)
     .bind(voter.hash, ...query.bindings, PATTERN_PAGE_SIZE + 1)
     .all<PatternRow>()
@@ -335,7 +335,7 @@ const PATTERN_SELECT = `SELECT
   p.title,
   p.code,
   p.handle,
-  p.station,
+  p.mood,
   p.created_at AS createdAt,
   p.likes,
   p.dislikes,
@@ -347,11 +347,11 @@ LEFT JOIN pattern_votes v ON v.pattern_id = p.id AND v.voter_hash = ?`
 function pageQuery(
   sort: PatternSort,
   cursor: PageCursor | null,
-  station: string | null,
+  mood: string | null,
 ): PageQuery {
-  // The station binds right after the voter hash, ahead of any cursor values.
-  const stationClause = station === null ? '' : 'AND p.station = ?'
-  const stationBinding = station === null ? [] : [station]
+  // The mood binds right after the voter hash, ahead of any cursor values.
+  const moodClause = mood === null ? '' : 'AND p.mood = ?'
+  const moodBinding = mood === null ? [] : [mood]
   if (sort === 'top') {
     const top = cursor?.sort === 'top' ? cursor : null
     const cursorClause = top
@@ -372,10 +372,10 @@ function pageQuery(
       : []
     return {
       sql: `${PATTERN_SELECT}
-        WHERE p.hidden = 0 ${stationClause} ${cursorClause}
+        WHERE p.hidden = 0 ${moodClause} ${cursorClause}
         ORDER BY p.score DESC, p.likes DESC, p.created_at DESC, p.id DESC
         LIMIT ?`,
-      bindings: [...stationBinding, ...bindings],
+      bindings: [...moodBinding, ...bindings],
     }
   }
 
@@ -385,11 +385,11 @@ function pageQuery(
     : ''
   return {
     sql: `${PATTERN_SELECT}
-      WHERE p.hidden = 0 ${stationClause} ${cursorClause}
+      WHERE p.hidden = 0 ${moodClause} ${cursorClause}
       ORDER BY p.created_at DESC, p.id DESC
       LIMIT ?`,
     bindings: [
-      ...stationBinding,
+      ...moodBinding,
       ...(fresh ? [fresh.createdAt, fresh.createdAt, fresh.id] : []),
     ],
   }
@@ -541,7 +541,7 @@ function parsePatternRow(row: PatternRow): SharedPattern | null {
     title: row.title,
     code: row.code,
     handle: row.handle,
-    station: row.station,
+    mood: row.mood,
     createdAt: row.createdAt,
     likes: row.likes,
     dislikes: row.dislikes,

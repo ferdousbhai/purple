@@ -5,7 +5,7 @@ import {
   type PatternVoteResult,
   type SharedPattern,
 } from '@purple/core/shared-pattern'
-import { STATION_TRACK_MS, STATIONS, stationLabel } from '@purple/core/stations'
+import { FEED_TRACK_MS, MOODS, moodLabel } from '@purple/core/moods'
 import type { QueueSection, SectionQueue } from '@purple/ui/use-section-queue'
 import { AudioVisualizer } from '@purple/ui/audio-visualizer'
 import { PurpleMark } from '@purple/ui/purple-mark'
@@ -35,11 +35,11 @@ const PATTERN_DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
 
 /** Placeholder cards shown in the grid while the first page loads. */
 const SKELETON_CARDS = ['a', 'b', 'c', 'd', 'e', 'f']
-/** A station keeps loading the feed behind what is playing, up to this far. */
-const MAX_STATION_PAGES = 5
+/** Playback keeps loading the feed behind what is playing, up to this far. */
+const MAX_FEED_PAGES = 5
 
-function stationTrack(pattern: SharedPattern): QueueSection {
-  return { code: pattern.code, title: pattern.title, durationMs: STATION_TRACK_MS }
+function feedTrack(pattern: SharedPattern): QueueSection {
+  return { code: pattern.code, title: pattern.title, durationMs: FEED_TRACK_MS }
 }
 
 export interface PatternsPageProps {
@@ -52,7 +52,7 @@ export interface PatternsPageProps {
 export function PatternsPage({ focusOnMount, navigate, session }: PatternsPageProps) {
   const { playback, queue } = session
   const [sort, setSort] = useState<PatternSort>('fresh')
-  const [station, setStation] = useState<string | null>(null)
+  const [mood, setMood] = useState<string | null>(null)
   const [patterns, setPatterns] = useState<SharedPattern[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -91,7 +91,7 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
     setNextCursor(null)
     setError(null)
     setLoadError(false)
-    void fetchPatternPage(sort, null, controller.signal, station)
+    void fetchPatternPage(sort, null, controller.signal, mood)
       .then((page) => {
         if (controller.signal.aborted) return
         setPatterns(page.patterns)
@@ -110,7 +110,7 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
       loadMoreControllerRef.current?.abort()
       loadMoreControllerRef.current = null
     }
-  }, [loadAttempt, sort, station])
+  }, [loadAttempt, sort, mood])
 
   const updatePattern = useCallback((id: string, update: PatternVoteResult) => {
     setPatterns((current) => current.map((pattern) =>
@@ -186,41 +186,41 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
     }
   }
 
-  const stationName = (station && stationLabel(station)) ?? 'ALL PATTERNS'
+  const feedName = (mood && moodLabel(mood)) ?? 'ALL PATTERNS'
   // The pattern a click asked for, until the engine reports it as playing.
   const startingCode = playback.playbackState === 'loading' ? requestedCode : null
   const isPlaying = (pattern: SharedPattern) =>
     startingCode === null
       ? playback.activeCode === pattern.code && playbackActive
       : startingCode === pattern.code
-  const stationPlaying =
+  const feedPlaying =
     startingCode !== null ||
-    (queue.position?.queue.kind === 'station' &&
-      queue.position.queue.label === stationName)
+    (queue.position?.queue.kind === 'feed' &&
+      queue.position.queue.label === feedName)
 
-  /** Play this view as a station from the pattern at `index`: the card that
-   * was pressed, or the first one for the station key. */
+  /** Play this view through from the pattern at `index`: the card that was
+   * pressed, or the first one for PLAY ALL. */
   const playFrom = (index: number) => {
     // Start the hidden media channel in the click itself for iOS WebKit.
     unlockMediaChannel()
     // What is on the page starts at once, inside the click; the rest of the
     // feed joins the end of the queue as it loads.
     const tracks: SectionQueue = {
-      kind: 'station',
-      label: stationName,
-      sections: patterns.map(stationTrack),
+      kind: 'feed',
+      label: feedName,
+      sections: patterns.map(feedTrack),
     }
     setRequestedCode(patterns[index]?.code ?? null)
     const loadRest = async () => {
       if (!(await queue.start(tracks, index)).ok) return
       let cursor = nextCursor
-      for (let page = 1; cursor && page < MAX_STATION_PAGES; page++) {
-        const next = await fetchPatternPage(sort, cursor, undefined, station)
-        queue.append(tracks, next.patterns.map(stationTrack))
+      for (let page = 1; cursor && page < MAX_FEED_PAGES; page++) {
+        const next = await fetchPatternPage(sort, cursor, undefined, mood)
+        queue.append(tracks, next.patterns.map(feedTrack))
         cursor = next.nextCursor
       }
     }
-    // A failed later page leaves the station playing what it already has.
+    // A failed later page leaves playback with what it already has.
     void loadRest().catch(() => {})
   }
 
@@ -231,7 +231,7 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
     setLoadingMore(true)
     setError(null)
     try {
-      const page = await fetchPatternPage(sort, nextCursor, controller.signal, station)
+      const page = await fetchPatternPage(sort, nextCursor, controller.signal, mood)
       if (controller.signal.aborted) return
       setPatterns((current) => {
         const seen = new Set(current.map(({ id }) => id))
@@ -317,34 +317,34 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
           </div>
         </header>
 
-        <div className="station-row">
-          <div className="station-chips" role="group" aria-label="Station">
+        <div className="mood-row">
+          <div className="mood-chips" role="group" aria-label="Mood">
             <button
-              className={`chip ${station === null ? 'selected' : ''}`}
-              aria-pressed={station === null}
-              onClick={() => setStation(null)}
+              className={`chip ${mood === null ? 'selected' : ''}`}
+              aria-pressed={mood === null}
+              onClick={() => setMood(null)}
             >
               ALL
             </button>
-            {STATIONS.map(({ id, label, blurb }) => (
+            {MOODS.map(({ id, label, blurb }) => (
               <button
                 key={id}
-                className={`chip ${station === id ? 'selected' : ''}`}
-                aria-pressed={station === id}
+                className={`chip ${mood === id ? 'selected' : ''}`}
+                aria-pressed={mood === id}
                 title={blurb}
-                onClick={() => setStation(id)}
+                onClick={() => setMood(id)}
               >
                 {label}
               </button>
             ))}
           </div>
           <button
-            className={`transport ${stationPlaying ? 'stop' : 'start'}`}
+            className={`transport ${feedPlaying ? 'stop' : 'start'}`}
             disabled={patterns.length === 0}
             title="Plays these patterns back to back, three minutes each"
-            onClick={() => (stationPlaying ? playback.stop() : playFrom(0))}
+            onClick={() => (feedPlaying ? playback.stop() : playFrom(0))}
           >
-            {stationPlaying ? '■ STOP STATION' : '▶ PLAY STATION'}
+            {feedPlaying ? '■ STOP' : '▶ PLAY ALL'}
           </button>
         </div>
 
@@ -397,8 +397,8 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
                     <header>
                       <h2>{pattern.title}</h2>
                       <p className="pattern-byline">
-                        {pattern.station && station === null ? (
-                          <span className="pattern-station">{stationLabel(pattern.station)}</span>
+                        {pattern.mood && mood === null ? (
+                          <span className="pattern-mood">{moodLabel(pattern.mood)}</span>
                         ) : null}
                         <span>{pattern.handle ?? DEFAULT_HANDLE}</span>
                         <time dateTime={new Date(pattern.createdAt).toISOString()}>

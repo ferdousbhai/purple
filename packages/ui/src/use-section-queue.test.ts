@@ -23,9 +23,9 @@ describe("nextQueueIndex", () => {
     expect(nextQueueIndex(set, 2)).toBeNull();
   });
 
-  it("wraps a station around, unless it has one track to play", () => {
-    expect(nextQueueIndex(queueOf("station", 3), 2)).toBe(0);
-    expect(nextQueueIndex(queueOf("station", 1), 0)).toBeNull();
+  it("wraps a mood around, unless it has one track to play", () => {
+    expect(nextQueueIndex(queueOf("feed", 3), 2)).toBe(0);
+    expect(nextQueueIndex(queueOf("feed", 1), 0)).toBeNull();
   });
 });
 

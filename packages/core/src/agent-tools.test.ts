@@ -82,7 +82,7 @@ describe("planAgentToolCall", () => {
       timeoutMs: 10_000,
       title: null,
       handle: "dj_anon",
-      station: null,
+      mood: null,
     });
   });
 
