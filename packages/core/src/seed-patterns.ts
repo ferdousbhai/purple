@@ -224,17 +224,6 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
 ).cpm(84/4)`,
   },
   {
-    title: "Rooftop Laundry",
-    mood: "lofi",
-    code: `stack(
-  s("bd ~ ~ ~ [~ bd] ~ ~ ~, ~ ~ ~ ~ sd ~ ~ ~").bank("RolandTR808").gain(.85),
-  s("[hh hh] hh [hh oh] hh").bank("RolandTR808").gain(.35).cut(1).swingBy(1/6, 8),
-  chord("<Ebm9 Ab13 Db^7 Bbm7>").voicing().s("sawtooth").lpf(900).attack(.3).release(1.5).gain(.25).room(.6).vib("4:.08"),
-  note("<eb1 ab1 db2 bb1>").s("sine").gain(.7).struct("x ~ ~ ~ x ~ [~ x] ~"),
-  n("<~ [7 9] ~ [4 ~]>/2".add(7)).scale("Eb4:minor:pentatonic").s("triangle").delay(".5:.375:.5").gain(.25)
-).cpm(74/4)`,
-  },
-  {
     title: "Tidewater",
     mood: "ambient",
     code: `stack(
@@ -340,4 +329,4 @@ export const SEED_PATTERNS: readonly SeedPattern[] = [
  * Seeds cut from the gallery. The migration deletes their rows, so a title
  * stays here for good and is never used for a seed again.
  */
-export const RETIRED_SEED_TITLES: readonly string[] = ["Desk Lamp", "Slow Clock", "Paper Boats"];
+export const RETIRED_SEED_TITLES: readonly string[] = ["Desk Lamp", "Slow Clock", "Paper Boats", "Rooftop Laundry"];
