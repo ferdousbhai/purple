@@ -8,7 +8,7 @@ import { seedSql } from '../../../scripts/seed-patterns.mjs'
 describe('mood seeds', () => {
   it('ships the seeds as they stand in its newest seed migration', async () => {
     const migration = await readFile(
-      new URL('../migrations/0008_seed_review.sql', import.meta.url),
+      new URL('../migrations/0009_seed_longer.sql', import.meta.url),
       'utf8',
     )
     expect(migration).toBe(seedSql())
