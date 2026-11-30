@@ -68,8 +68,8 @@ INSERT INTO shared_patterns (id, title, code, handle, mood, created_at) VALUES
   s("wind:2").slow(8).gain(.15).hpf(500)
 ).cpm(84/4)', 'Purple', 'lofi', 1795823460000),
 ('ObgefeFGjsOO', 'Left Hand Waltz', 'stack(
-  note("<[c2 [e3,g3] [e3,g3]] [a1 [e3,a3] [e3,a3]] [f1 [f3,a3] [f3,a3]] [g1 [d3,g3] [d3,g3]]>").s("piano").gain(.9).room(.4),
-  n("<[4 ~ 2] [0 ~ ~] [5 4 2] [1 ~ ~]>").scale("C5:major").s("piano").gain(.9).room(.5).delay(".2:.33:.3")
+  note("<[c2 [e3,g3] [e3,g3]] [a1 [e3,a3] [e3,a3]] [f2 [f3,a3] [f3,a3]] [g1 [d3,g3] [d3,g3]] [c2 [e3,g3] [e3,g3]] [a1 [e3,a3] [c3,e3]] [d2 [f3,a3] [f3,a3]] [g1 [d3,f3] [d3,f3]] [f2 [a3,c4] [a3,c4]] [g2 [b3,d4] [b3,d4]] [e2 [g3,b3] [g3,b3]] [a1 [e3,a3] [e3,a3]] [f2 [f3,a3] [f3,a3]] [d2 [f3,a3] [f3,a3]] [g1 [d3,f3] [d3,f3]] [c2 [e3,g3] g2]>").s("piano").velocity("[.85 .55 .6]").gain(.9).room(.4),
+  n("<[4 ~ 2] [0@2 -2] [5 4 2] [1@2 -1] [4 ~ 7] [7 5 4] [3 2 1] [1 -1 1] [5 [4 5] 7] [6 [5 6] 8] [6 4 2] [4 [2 0] -2] [0 2 5] [5 3 1] [1 [2 1] -1] [0 ~ ~]>".add("<0 [0,-5]>/16")).scale("C5:major").s("piano").gain(.9).room(.5).delay(".2:.33:.3")
 ).cpm(108/3)', 'Purple', 'piano', 1795823400000),
 ('vxLdEvBIEkDd', 'Continue Screen', 'stack(
   n("<[0 2 4 7] [4 2 0 -1] [-3 0 2 4] [2 1 0 ~]>").scale("F4:major").s("z_triangle").decay(.4).sustain(.2).gain(.4).delay(".4:.375:.4"),
