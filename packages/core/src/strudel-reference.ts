@@ -46,6 +46,7 @@ Dynamic hats: s("hh*16").gain("[.25 1]*4"). Noise hats: s("white*8").decay(.04).
 
 ## Taste
 Few strong layers beat many weak ones: give each its own register and .gain(.5-.8) so the stack keeps headroom. Hats and percussion carry the groove - vary velocity, .cut(1) hats, .swingBy for feel. Sections must be audibly different yet share kit, key, and tempo. Shape an arc across the set: sparse opening, build, breakdown, peak, release. Move one or two things per section (a filter sweep, a layer in or out, a new voicing) rather than everything.
+A section loops many times, so give the ear something to follow. Write a melodic phrase with its own contour that differs from bar to bar, e.g. n("<[0 2 4 7] [4 2 0 -1] [-3 0 2 4] [2 1 0 ~]>"), not a broken chord run up and down or one riff repeated unchanged. Let the bass follow the harmony or play a riff rather than sit on one note. Give the drums a backbeat with syncopation or swing. Texture rarely stands in for notes: held pads, a one-note bass under a filter sweep, random gain or pan, and wind or birds do not carry a piece on their own, and quiet music needs its tune most of all. Prefer voices with character (breaks, gtr, sax, piano stabs, pluck, bleep, the z_ chiptune set) to bare sine and triangle.
 
 ## Hard rules
 - Unknown sound names play SILENCE (no error) - only use names listed above.
