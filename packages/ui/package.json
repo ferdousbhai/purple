@@ -43,6 +43,6 @@
     "@strudel/tonal": "1.2.6",
     "@types/react": "~19.2.18",
     "react": "~19.2.9",
-    "typescript": "^6.0.3"
+    "typescript": "^7.0.2"
   }
 }
