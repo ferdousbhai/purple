@@ -12,11 +12,7 @@
     ".pi/**",
     ".roo/**",
     ".windsurf/**",
-    "tools/oxlint/anti-slop/**",
-    "dist/**",
-    "build/**",
-    "coverage/**",
-    ".wrangler/**"
+    "tools/oxlint/anti-slop/**"
   ],
   "jsPlugins": [
     {

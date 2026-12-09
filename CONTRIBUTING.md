@@ -26,5 +26,5 @@ Keep `packages/core` free of runtime dependencies because it ships in the
 browser bundle. Product behavior shared across the studio belongs in
 `packages/core` or `packages/ui`; browser composition belongs in `apps/web`.
 
-Do not commit `node_modules`, `dist`, `.env`, `.dev.vars`, or `.wrangler`.
+Do not commit `node_modules`, `dist`, `.env`, or `.dev.vars`.
 Use the repository-pinned `pnpm@10.27.0`.
