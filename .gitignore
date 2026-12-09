@@ -13,9 +13,6 @@ artifacts/
 .wrangler/
 .cloudflare/
 
-**/.vitest-attachments/
-**/__screenshots__/
-
 package-lock.json
 bun.lockb
 bun.lock
