@@ -6,12 +6,10 @@
   "packageManager": "pnpm@10.27.0",
   "type": "module",
   "scripts": {
-    "start": "pnpm run dev",
     "dev": "pnpm --filter @purple/web run dev",
     "build": "pnpm --filter @purple/web run build",
     "preview": "pnpm --filter @purple/web run preview",
     "deploy": "pnpm --filter @purple/web run deploy",
-    "web:check": "pnpm --filter @purple/web run check",
     "test": "vitest run",
     "typecheck": "pnpm -r --if-present run typecheck && tsc --noEmit -p tools/oxlint/tsconfig.json",
     "check": "pnpm run lint && pnpm run test && pnpm run typecheck && pnpm run build",
