@@ -1,25 +1,9 @@
-/**
- * Fails on any em dash in the repo. Walks the tree directly instead of
- * shelling out to `git grep`: CI's Arch container check runs on a workspace
- * without Git metadata, where every git command dies with exit 128.
- */
+/** Fails on any em dash in the repo. */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const EM_DASH = '\u2014'
-const SKIPPED_DIRECTORIES = new Set([
-  '.cloudflare',
-  '.git',
-  '.vite',
-  '.wrangler',
-  'artifacts',
-  'build',
-  'dist',
-  'gen',
-  'node_modules',
-  'out',
-  'target',
-])
+const SKIPPED_DIRECTORIES = new Set(['.cloudflare', '.git', 'dist', 'node_modules'])
 
 const offenders = []
 const isBinaryFileContents = (contents) => contents.includes(0)
