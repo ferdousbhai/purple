@@ -19,9 +19,9 @@
     "lint:text": "node scripts/check-no-em-dash.mjs"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.78.0",
+    "@oxlint/plugins": "1.97.0",
     "jscpd": "4.0.5",
-    "oxlint": "1.78.0",
+    "oxlint": "1.97.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.11"
   }
