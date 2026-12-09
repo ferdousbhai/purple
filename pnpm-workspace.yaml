@@ -3,7 +3,17 @@ packages:
   - apps/*
 
 allowBuilds:
-  esbuild: true
   lightningcss: true
   sharp: true
   workerd: true
+
+# Releases younger than pnpm's one-day minimumReleaseAge, accepted for the move to
+# stable cf and its Vite plugin. Each entry is dead once its release is a day old.
+minimumReleaseAgeExclude:
+  - '@cloudflare/build-output-utils@1.0.0'
+  - '@cloudflare/config@1.0.0'
+  - '@cloudflare/runtime-types@1.0.1'
+  - '@cloudflare/vite-plugin@2.0.1'
+  - cf@1.0.0
+  - miniflare@5.20261207.1
+  - vite@8.4.2

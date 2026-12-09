@@ -4,7 +4,7 @@ Thanks for helping with Purple.
 
 ## Quick start
 
-Purple requires Node.js 22 and pnpm 10.
+Purple requires Node.js 22 and the pnpm version pinned in `package.json`.
 
 ```bash
 pnpm install
@@ -27,4 +27,3 @@ browser bundle. Product behavior shared across the studio belongs in
 `packages/core` or `packages/ui`; browser composition belongs in `apps/web`.
 
 Do not commit `node_modules`, `dist`, `.env`, or `.dev.vars`.
-Use the repository-pinned `pnpm@10.27.0`.

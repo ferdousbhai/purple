@@ -59,7 +59,7 @@ noise under the music.
 
 ## Development
 
-Purple requires Node.js 22 and pnpm 10.
+Purple requires Node.js 22 and the pnpm version pinned in `package.json`.
 
 ```bash
 pnpm install
