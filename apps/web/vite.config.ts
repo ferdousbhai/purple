@@ -11,7 +11,6 @@ const INITIAL_JAVASCRIPT_GZIP_BUDGET = 75 * 1024
 
 export default defineConfig({
   server: { port: 3000 },
-  resolve: { tsconfigPaths: true },
   build: {
     // The hosted document embeds the one application stylesheet. Keeping CSS
     // out of lazy-chunk metadata prevents Vite from requesting that deleted
