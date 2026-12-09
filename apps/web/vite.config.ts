@@ -1,9 +1,9 @@
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { defineConfig } from 'vite'
 import viteReact from '@vitejs/plugin-react'
-import { sameOriginSuperdoughWorklet } from './vite/superdough-worklet'
-import { initialBundleBudget } from './vite/initial-bundle-budget'
-import { hostedPageHints } from './vite/hosted-page-hints'
+import { sameOriginSuperdoughWorklet } from './vite/superdough-worklet.ts'
+import { initialBundleBudget } from './vite/initial-bundle-budget.ts'
+import { hostedPageHints } from './vite/hosted-page-hints.ts'
 
 // The hosted CI build enforces the synchronous startup graph, excluding lazy
 // editor and audio-engine chunks. Keep headroom for small product changes.
