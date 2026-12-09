@@ -28,7 +28,7 @@ const DOCUMENT_FALLBACK_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ],
 ]
 
-/** Shared document defenses. Keep game asset sandbox policies and API responses intact. */
+/** Adds document defenses to HTML responses; other responses pass through unchanged. */
 export function secureDocument(response: Response): Response {
   if (!response.headers.get('content-type')?.includes('text/html')) return response
   const headers = new Headers(response.headers)
