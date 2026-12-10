@@ -1,29 +1,25 @@
 # Contributing
 
-Thanks for helping with Purple.
-
 ## Quick start
 
-Purple requires Node.js 22 and the pnpm version pinned in `package.json`.
+Purple requires Node.js 22.18+ and the pnpm version pinned in `package.json`.
 
 ```bash
 pnpm install
 pnpm run dev
 ```
 
-Run `pnpm run check` before opening a pull request. It covers linting, unit
-tests, TypeScript, and the production browser build.
+Run `pnpm run check` before opening a pull request. It runs linting, tests,
+TypeScript typechecking, and the production build.
 
 ## Layout
 
-- `apps/web` is the browser application and the hosted MCP relay.
-- `packages/core` holds dependency-free product logic.
-- `packages/ui` holds shared React, CodeMirror, and Strudel modules.
-- `apps/web/vite` holds web build checks and the same-origin AudioWorklet plugin.
-- `tools` and `scripts` hold repository checks.
+See [README.md](README.md#architecture) for the workspace overview and
+[AGENTS.md](AGENTS.md) for the code index and system boundaries.
 
-Keep `packages/core` free of runtime dependencies because it ships in the
-browser bundle. Product behavior shared across the studio belongs in
-`packages/core` or `packages/ui`; browser composition belongs in `apps/web`.
-
-Do not commit `node_modules`, `dist`, `.env`, or `.dev.vars`.
+- Keep `packages/core` free of runtime dependencies because it ships in the
+  browser bundle.
+- Put shared studio logic in `packages/core` or `packages/ui`, and browser
+  composition in `apps/web`.
+- Custom `oxlint` rules live in `tools/oxlint`; repository checks and the seed
+  migration generator live in `scripts/`.

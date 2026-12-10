@@ -8,10 +8,10 @@ Use the hosted app at [soundspurple.com](https://soundspurple.com), or run it
 locally. Purple has no accounts and no server-side inference. Your saved
 patterns and the tab's pairing code stay in your browser. Patterns you share,
 from the SHARE button or through your agent's `share_pattern` tool, publish
-their title, Strudel code, and optional handle and mood through Cloudflare D1 so anyone
-can play them. If you deliberately submit the feedback form, its
-category, message, and optional reply address are sent through a
-Turnstile-protected Cloudflare Worker to the maintainer's inbox.
+their title, Strudel code, and optional handle and mood to Cloudflare D1 so anyone
+can play them. If you submit the feedback form, its category, message, and
+optional reply address are sent through a Turnstile-protected Cloudflare Worker
+to the maintainer's inbox.
 
 ## Requirements
 
@@ -41,12 +41,13 @@ edited, and saved. Keep the tab open; if sound is blocked, press `PLAY` once
 so the browser unlocks Web Audio.
 
 Clients without MCP authorization support use the pairing URL shown under
-AGENT, then OTHER, in the studio: `https://soundspurple.com/mcp/<pairing-code>`.
+AGENT, MANUAL MCP SETUP, then OTHER (or PAIRING ADDRESS on mobile):
+`https://soundspurple.com/mcp/<pairing-code>`.
 
 Either way, the pairing code is minted in your browser and is the only way an
-agent reaches your tab; the Allow click puts it inside a signed token. The
-Worker signs those tokens with the `TOKEN_SECRET` secret. `packages/agent-bridge`
-is a fully offline alternative that runs the same tool surface over 127.0.0.1.
+agent reaches your tab; the Allow click puts it inside a signed token.
+[packages/agent-bridge](packages/agent-bridge/README.md) is an offline
+alternative that runs the same tool surface over 127.0.0.1.
 
 ## Listening without an agent
 
@@ -59,7 +60,7 @@ noise under the music.
 
 ## Development
 
-Purple requires Node.js 22 and the pnpm version pinned in `package.json`.
+Purple requires Node.js 22.18+ and the pnpm version pinned in `package.json`.
 
 ```bash
 pnpm install
@@ -71,7 +72,7 @@ The development server runs at `http://localhost:3000`.
 Useful commands:
 
 ```bash
-pnpm run dev           # Start the Vite development server
+pnpm run dev           # Start the local development server
 pnpm run build         # Build the production app
 pnpm run preview       # Preview the production build
 pnpm run test          # Run unit and integration tests
@@ -84,8 +85,8 @@ pnpm run deploy        # Migrate remote D1 and deploy the last build (run build 
 
 - `apps/web` contains the React application, the Worker, and the hosted MCP
   relay that pairs an agent with a tab.
-- `packages/core` contains dependency-free prompts, parsing, validation, the
-  agent tool surface, transitions, and shared types.
+- `packages/core` contains the dependency-free Strudel reference, parsing,
+  validation, MCP server and agent tool surface, transitions, and shared types.
 - `packages/ui` contains the Strudel engine, safe expression interpreter,
   CodeMirror editor, playback controller, agent link client, and browser
   persistence.
@@ -95,27 +96,28 @@ pnpm run deploy        # Migrate remote D1 and deploy the last build (run build 
 
 Cloudflare Workers serves the static application assets, the `/mcp` MCP
 endpoint with its OAuth surface (`/authorize`, `/oauth/*`, `/.well-known/*`),
-the `/mcp/<code>` and `/link/<code>` pairing endpoints, `/llms.txt`, a
-stateless `/api/feedback` route, and the public pattern API. Feedback validates
-Cloudflare Turnstile and uses a fixed-destination email binding without storing
-submissions. Shared pattern titles, code, handles, and moods, plus anonymous votes,
-are stored in D1; OAuth tokens are signed with `TOKEN_SECRET` and never stored. Cloudflare
-Workers Builds deploys the site on pushes to `master` after running
-`pnpm run check`.
+the `/mcp/<code>` and `/link/<code>` pairing endpoints, `/llms.txt`,
+`/llms-full.txt`, `/connect/guide`, a stateless `/api/feedback` route, and the
+public pattern API. Feedback validates Cloudflare Turnstile and uses a
+fixed-destination email binding without storing submissions. Shared pattern
+titles, code, handles, and moods, plus anonymous votes, are stored in D1; OAuth
+tokens are signed with `TOKEN_SECRET` and never stored. Cloudflare Workers
+Builds deploys the site on pushes to `master` after running
+`pnpm run workers-builds:build` (dependency audit and `pnpm run check`).
 
 ## Keyboard shortcuts
 
-- `Ctrl+Enter`: play or re-run the pattern in the editor.
-- `Ctrl+.`: stop playback.
+- `Ctrl+Enter` (`Cmd+Enter` on macOS): play or re-run the pattern in the editor.
+- `Ctrl+.` (`Cmd+.` on macOS): stop playback.
 
 ## Troubleshooting
 
-If audio does not start, click the play control once so the browser can unlock
-Web Audio. Check the selected audio output and system volume if playback remains
-silent.
+If audio does not start, click `PLAY` once so the browser can unlock Web Audio.
+Check the selected audio output and system volume if playback remains silent.
 
-If your agent reports that no tab is connected, make sure the Purple tab is open
-and that the pairing address it registered matches the one the agent panel shows.
+If your agent reports that no tab is connected, keep the Purple tab open in the
+browser you authorized (or, with a manual pairing URL, confirm it matches the
+one shown under `AGENT`).
 
 ## Licensing
 

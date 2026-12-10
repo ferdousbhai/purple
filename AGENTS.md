@@ -10,8 +10,8 @@ Local-first browser studio where the visitor's own MCP agent writes and plays St
 - `apps/web/src/lib/patterns.ts` and `apps/web/src/lib/public-patterns.ts`: private library and explicit public sharing
 - `apps/web/worker/index.ts`, `apps/web/worker/http.ts`, `apps/web/worker/feedback.ts`, and `apps/web/worker/patterns.ts`: Worker routing, feedback, public patterns, and votes
 - `apps/web/vite/superdough-worklet.ts`: same-origin AudioWorklet emission
-- `packages/core/src/`: dependency-free Strudel reference, showcase patterns, parsing, validation, and transitions
-- `packages/core/src/agent-link.ts`, `packages/core/src/agent-tools.ts`, and `packages/core/src/mcp-server.ts`: agent wire protocol, the shared MCP tool surface and JSON-RPC server, and the instructions that teach a continuous set; `agentGuide`/`agentGuideFull` generate `/llms.txt` and `/llms-full.txt` (served by the Worker, listed in `runWorkerFirst`)
+- `packages/core/src/`: dependency-free Strudel reference, starter patterns, parsing, validation, and transitions
+- `packages/core/src/agent-link.ts`, `packages/core/src/agent-tools.ts`, and `packages/core/src/mcp-server.ts`: agent wire protocol, the shared MCP tool surface and JSON-RPC server, and the instructions that teach a continuous set; `agentGuide`, `agentGuideFull`, and `connectGuide` generate `/llms.txt`, `/llms-full.txt`, and `/connect/guide` (served by the Worker, listed in `runWorkerFirst`)
 - `apps/web/worker/agent-relay.ts`: hosted MCP endpoint and the Durable Object pairing an agent with its tab
 - `apps/web/worker/oauth.ts` and `apps/web/src/components/agent-authorize.tsx`: MCP authorization with the browser as the authenticator, and the Allow page
 - `packages/agent-bridge/src/`: purple-mcp, the optional fully offline stdio bridge

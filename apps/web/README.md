@@ -1,25 +1,26 @@
 # Purple Web
 
-The Purple application is a Vite-built React SPA served as static assets by a
-Cloudflare Worker.
+The Vite-built React SPA and Cloudflare Worker for Purple.
 
 ```text
 browser <- MCP relay <- visitor's own agent      pattern code and session state
    |
-   +-> localStorage                              pairing code, saved patterns
+   +-> localStorage                              pairing code, saved patterns, session state
    +-> Strudel Web Audio                         playback
-   +-> Purple Worker                             feedback and explicit sharing
+   +-> Purple Worker                             OAuth, agent guides, feedback, sharing
           |
           +-> Email                              submitted feedback fields
           +-> D1                                 shared patterns and votes
 ```
 
-The Worker serves the static app, the per-tab MCP relay, and narrow feedback
-and public-pattern APIs. Feedback is Turnstile-protected and sent to a fixed
-email destination. Pattern titles and Strudel code reach D1 only when a visitor
-chooses `SHARE`; anonymous votes are stored there too. The Worker has no
-accounts and runs no inference: the visitor's own agent writes the music, and
-the relay carries nothing but session state and pattern code.
+The Worker serves static assets, the Durable Object MCP relay, stateless signed
+OAuth, agent guides, Turnstile-protected feedback email, and the D1-backed
+public pattern API. Patterns reach D1 only on an explicit share (the `SHARE`
+button behind Turnstile or a paired agent's `share_pattern` tool), alongside
+anonymous votes.
+
+See [README.md](../../README.md#architecture) for routes and
+[AGENTS.md](../../AGENTS.md) for module boundaries.
 
 From the repository root:
 
