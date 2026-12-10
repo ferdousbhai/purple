@@ -4,7 +4,7 @@ import {
   type AgentRequest,
 } from "@purple/core/agent-link";
 import { answerAgentRequest, type AgentLinkHandlers } from "./use-agent-link";
-import { registerWebMcpTools, type ModelContextTool } from "./use-web-mcp";
+import { registerWebMcpTools, type ModelContextTool } from "./web-mcp-register";
 
 function stubHandlers(overrides: Partial<AgentLinkHandlers> = {}): AgentLinkHandlers {
   return {

@@ -245,8 +245,9 @@ class PatternStatement {
   }
 
   async first<T>(): Promise<T | null> {
-    const voterHash = this.values[0] as string
-    const id = this.values[1] as string
+    const hasVoter = this.query.includes('LEFT JOIN pattern_votes')
+    const voterHash = hasVoter ? this.values[0] as string : null
+    const id = (hasVoter ? this.values[1] : this.values[0]) as string
     const pattern = this.db.patterns.get(id)
     return (pattern ? this.withVote(pattern, voterHash) : null) as T | null
   }
@@ -267,9 +268,11 @@ class PatternStatement {
         : []
       return d1Result(result as T[])
     }
-    const voterHash = this.values[0] as string
+    const hasVoter = this.query.includes('LEFT JOIN pattern_votes')
+    const voterHash = hasVoter ? this.values[0] as string : null
+    const moodIndex = hasVoter ? 1 : 0
     const mood = this.query.includes('p.mood = ?')
-      ? this.values[1] as string
+      ? this.values[moodIndex] as string
       : null
     const patterns = [...this.db.patterns.values()]
       .filter((pattern) => mood === null || pattern.mood === mood)
@@ -280,11 +283,11 @@ class PatternStatement {
 
   private withVote(
     pattern: StoredPattern,
-    voterHash: string,
+    voterHash: string | null,
   ): StoredPattern & { viewerVote: number } {
     return {
       ...pattern,
-      viewerVote: this.db.votes.get(`${pattern.id}:${voterHash}`) ?? 0,
+      viewerVote: voterHash === null ? 0 : (this.db.votes.get(`${pattern.id}:${voterHash}`) ?? 0),
     }
   }
 

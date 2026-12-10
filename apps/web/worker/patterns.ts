@@ -8,6 +8,7 @@ import {
   type PatternSort,
   type SharedPattern,
   type SharedPatternDraft,
+  type SharedPatternPage,
 } from '@purple/core/shared-pattern'
 import {
   isJsonNumber,
@@ -63,9 +64,14 @@ interface VoteRow {
   viewerVote: number
 }
 
-interface Voter {
+interface VoterCookie {
   id: string
-  hash: string
+  isNew: boolean
+  setCookie?: string
+}
+
+export interface InitialPatternsResult {
+  page: SharedPatternPage
   setCookie?: string
 }
 
@@ -202,14 +208,30 @@ async function getPattern(
   id: string,
 ): Promise<Response> {
   if (!isShareId(id)) return jsonResponse({ error: 'Pattern not found.' }, 404)
-  const voter = await getVoter(request)
-  const row = await env.PATTERNS_DB.prepare(
-    `${PATTERN_SELECT}
-     WHERE p.id = ? AND p.hidden = 0`,
-  ).bind(voter.hash, id).first<PatternRow>()
+  const voter = readVoterCookie(request)
+  // A freshly minted voter cookie has no votes yet, so skip hashing and the join.
+  const row = voter.isNew
+    ? await env.PATTERNS_DB.prepare(
+        `${PATTERN_SELECT_ANONYMOUS}
+         WHERE p.id = ? AND p.hidden = 0`,
+      ).bind(id).first<PatternRow>()
+    : await env.PATTERNS_DB.prepare(
+        `${PATTERN_SELECT_WITH_VOTER}
+         WHERE p.id = ? AND p.hidden = 0`,
+      ).bind(await sha256Hex(voter.id), id).first<PatternRow>()
   const pattern = row && parsePatternRow(row)
   if (!pattern) return voterResponse(voter, { error: 'Pattern not found.' }, 404)
   return voterResponse(voter, { ...pattern }, 200)
+}
+
+export async function loadInitialPatternsPage(
+  request: Request,
+  db: D1Database,
+): Promise<InitialPatternsResult> {
+  const voter = readVoterCookie(request)
+  const voterHash = voter.isNew ? null : await sha256Hex(voter.id)
+  const page = await queryPatternPage(db, 'fresh', null, null, voterHash)
+  return { page, setCookie: voter.setCookie }
 }
 
 async function listPatterns(request: Request, env: PatternEnv): Promise<Response> {
@@ -222,10 +244,25 @@ async function listPatterns(request: Request, env: PatternEnv): Promise<Response
     return jsonResponse({ error: 'Invalid page cursor.' }, 400)
   }
 
-  const voter = await getVoter(request)
-  const query = pageQuery(sort, cursor, mood)
-  const result = await env.PATTERNS_DB.prepare(query.sql)
-    .bind(voter.hash, ...query.bindings, PATTERN_PAGE_SIZE + 1)
+  const voter = readVoterCookie(request)
+  const voterHash = voter.isNew ? null : await sha256Hex(voter.id)
+  const page = await queryPatternPage(env.PATTERNS_DB, sort, cursor, mood, voterHash)
+  return voterResponse(voter, {
+    patterns: page.patterns.map((pattern) => ({ ...pattern })),
+    nextCursor: page.nextCursor,
+  }, 200)
+}
+
+async function queryPatternPage(
+  db: D1Database,
+  sort: PatternSort,
+  cursor: PageCursor | null,
+  mood: string | null,
+  voterHash: string | null,
+): Promise<SharedPatternPage> {
+  const query = pageQuery(sort, cursor, mood, voterHash)
+  const result = await db.prepare(query.sql)
+    .bind(...query.bindings, PATTERN_PAGE_SIZE + 1)
     .all<PatternRow>()
   const parsed: SharedPattern[] = []
   for (const row of result.results) {
@@ -238,10 +275,7 @@ async function listPatterns(request: Request, env: PatternEnv): Promise<Response
   const nextCursor = parsed.length > PATTERN_PAGE_SIZE && lastPattern
     ? encodeCursor(sort, lastPattern)
     : null
-  return voterResponse(voter, {
-    patterns: patterns.map((pattern) => ({ ...pattern })),
-    nextCursor,
-  }, 200)
+  return { patterns, nextCursor }
 }
 
 async function voteOnPattern(
@@ -254,15 +288,16 @@ async function voteOnPattern(
   if (requestFailure) return requestFailure
   if (!isShareId(id)) return jsonResponse({ error: 'Pattern not found.' }, 404)
 
-  const voter = await getVoter(request)
-  const rateLimit = await env.VOTE_RATE_LIMITER.limit({
-    key: voteRateLimitKey(request, voter.id),
-  })
+  const voter = readVoterCookie(request)
+  const [rateLimit, body, voterHash] = await Promise.all([
+    env.VOTE_RATE_LIMITER.limit({ key: voteRateLimitKey(request, voter.id) }),
+    readJson(request, MAX_VOTE_REQUEST_BYTES),
+    sha256Hex(voter.id),
+  ])
   if (!rateLimit.success) return voterResponse(voter, { error: 'Too many votes.' }, 429, {
     'Retry-After': '60',
   })
 
-  const body = await readJson(request, MAX_VOTE_REQUEST_BYTES)
   const value = patternVote(jsonMembers(body)?.get('value'))
   if (value === null) {
     return voterResponse(voter, { error: 'Invalid vote.' }, 400)
@@ -275,7 +310,7 @@ async function voteOnPattern(
            AND EXISTS (
              SELECT 1 FROM shared_patterns WHERE id = ? AND hidden = 0
            )`,
-      ).bind(id, voter.hash, id)
+      ).bind(id, voterHash, id)
     : env.PATTERNS_DB.prepare(
         `INSERT INTO pattern_votes (pattern_id, voter_hash, value, updated_at)
          SELECT ?, ?, ?, ?
@@ -285,7 +320,7 @@ async function voteOnPattern(
          ON CONFLICT (pattern_id, voter_hash) DO UPDATE SET
            value = excluded.value,
            updated_at = excluded.updated_at`,
-      ).bind(id, voter.hash, value, Date.now(), id)
+      ).bind(id, voterHash, value, Date.now(), id)
 
   const results = await env.PATTERNS_DB.batch<VoteRow>([
     voteStatement,
@@ -305,7 +340,7 @@ async function voteOnPattern(
        FROM shared_patterns p
        LEFT JOIN pattern_votes v ON v.pattern_id = p.id AND v.voter_hash = ?
        WHERE p.id = ? AND p.hidden = 0`,
-    ).bind(voter.hash, id),
+    ).bind(voterHash, id),
   ])
   const row = results[2]?.results[0]
   if (!row) return voterResponse(voter, { error: 'Pattern not found.' }, 404)
@@ -330,8 +365,7 @@ function voteRateLimitKey(request: Request, voterId: string): string {
   return connectingIp ? `ip:${connectingIp}` : `voter:${voterId}`
 }
 
-const PATTERN_SELECT = `SELECT
-  p.id,
+const PATTERN_COLUMNS = `p.id,
   p.title,
   p.code,
   p.handle,
@@ -339,7 +373,15 @@ const PATTERN_SELECT = `SELECT
   p.created_at AS createdAt,
   p.likes,
   p.dislikes,
-  p.score,
+  p.score`
+
+const PATTERN_SELECT_ANONYMOUS = `SELECT
+  ${PATTERN_COLUMNS},
+  0 AS viewerVote
+FROM shared_patterns p`
+
+const PATTERN_SELECT_WITH_VOTER = `SELECT
+  ${PATTERN_COLUMNS},
   COALESCE(v.value, 0) AS viewerVote
 FROM shared_patterns p
 LEFT JOIN pattern_votes v ON v.pattern_id = p.id AND v.voter_hash = ?`
@@ -348,10 +390,12 @@ function pageQuery(
   sort: PatternSort,
   cursor: PageCursor | null,
   mood: string | null,
+  voterHash: string | null,
 ): PageQuery {
-  // The mood binds right after the voter hash, ahead of any cursor values.
+  const selectClause = voterHash === null ? PATTERN_SELECT_ANONYMOUS : PATTERN_SELECT_WITH_VOTER
+  const prefixBindings: Array<number | string> = voterHash === null ? [] : [voterHash]
   const moodClause = mood === null ? '' : 'AND p.mood = ?'
-  const moodBinding = mood === null ? [] : [mood]
+  if (mood !== null) prefixBindings.push(mood)
   if (sort === 'top') {
     const top = cursor?.sort === 'top' ? cursor : null
     const cursorClause = top
@@ -371,11 +415,11 @@ function pageQuery(
         ]
       : []
     return {
-      sql: `${PATTERN_SELECT}
+      sql: `${selectClause}
         WHERE p.hidden = 0 ${moodClause} ${cursorClause}
         ORDER BY p.score DESC, p.likes DESC, p.created_at DESC, p.id DESC
         LIMIT ?`,
-      bindings: [...moodBinding, ...bindings],
+      bindings: [...prefixBindings, ...bindings],
     }
   }
 
@@ -384,12 +428,12 @@ function pageQuery(
     ? 'AND (p.created_at < ? OR (p.created_at = ? AND p.id < ?))'
     : ''
   return {
-    sql: `${PATTERN_SELECT}
+    sql: `${selectClause}
       WHERE p.hidden = 0 ${moodClause} ${cursorClause}
       ORDER BY p.created_at DESC, p.id DESC
       LIMIT ?`,
     bindings: [
-      ...moodBinding,
+      ...prefixBindings,
       ...(fresh ? [fresh.createdAt, fresh.createdAt, fresh.id] : []),
     ],
   }
@@ -467,17 +511,16 @@ function randomShareId(): string {
   return base64url(crypto.getRandomValues(new Uint8Array(9)))
 }
 
-async function getVoter(request: Request): Promise<Voter> {
+function readVoterCookie(request: Request): VoterCookie {
   const existing = parseCookie(request.headers.get('Cookie'), VOTER_COOKIE)
-  const id = existing && VOTER_ID.test(existing)
-    ? existing
-    : randomHex(16)
+  if (existing && VOTER_ID.test(existing)) {
+    return { id: existing, isNew: false }
+  }
+  const id = randomHex(16)
   return {
     id,
-    hash: await sha256Hex(id),
-    setCookie: id === existing
-      ? undefined
-      : `${VOTER_COOKIE}=${id}; Path=/; Max-Age=${VOTER_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
+    isNew: true,
+    setCookie: `${VOTER_COOKIE}=${id}; Path=/; Max-Age=${VOTER_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
   }
 }
 
@@ -497,7 +540,7 @@ function randomHex(byteLength: number): string {
 }
 
 function voterResponse(
-  voter: Voter,
+  voter: VoterCookie,
   body: JsonValue,
   status: number,
   headers: Record<string, string> = {},

@@ -1,17 +1,7 @@
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
-import {
-  bracketMatching,
-  defaultHighlightStyle,
-  foldKeymap,
-  indentOnInput,
-  syntaxHighlighting,
-} from "@codemirror/language";
-import {
-  highlightSelectionMatches,
-  searchKeymap,
-} from "@codemirror/search";
+import { bracketMatching, indentOnInput } from "@codemirror/language";
 import {
   Annotation,
   Compartment,
@@ -52,18 +42,14 @@ const EDITOR_SETUP: Extension = [
   dropCursor(),
   EditorState.allowMultipleSelections.of(true),
   indentOnInput(),
-  syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
   bracketMatching(),
   closeBrackets(),
   rectangularSelection(),
   highlightActiveLine(),
-  highlightSelectionMatches(),
   keymap.of([
     ...closeBracketsKeymap,
     ...defaultKeymap,
-    ...searchKeymap,
     ...historyKeymap,
-    ...foldKeymap,
   ]),
   EditorView.lineWrapping,
   EditorView.contentAttributes.of({ "aria-label": "Pattern code" }),
@@ -80,6 +66,8 @@ export interface PatternEditorProps {
   getActiveSourceRanges: () => readonly SourceRange[];
   onEvaluate: () => void;
   className?: string;
+  autoFocus?: boolean;
+  initialCursorCoords?: { x: number; y: number } | null;
 }
 
 export function PatternEditor({
@@ -89,6 +77,8 @@ export function PatternEditor({
   getActiveSourceRanges,
   onEvaluate,
   className,
+  autoFocus,
+  initialCursorCoords,
 }: PatternEditorProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -96,6 +86,7 @@ export function PatternEditor({
   const onCodeChangeRef = useRef(onCodeChange);
   const evaluateRef = useRef(onEvaluate);
   const getActiveSourceRangesRef = useRef(getActiveSourceRanges);
+  const initialFocusRef = useRef({ autoFocus, initialCursorCoords });
   const [darkTheme, setDarkTheme] = useState(prefersDarkEditor);
   const [themeCompartment] = useState(() => new Compartment());
   codeRef.current = code;
@@ -140,6 +131,14 @@ export function PatternEditor({
       ],
     });
     viewRef.current = view;
+    if (initialFocusRef.current.autoFocus) {
+      const coords = initialFocusRef.current.initialCursorCoords;
+      const anchor = coords ? view.posAtCoords(coords) : null;
+      if (anchor !== null) {
+        view.dispatch({ selection: { anchor } });
+      }
+      view.focus();
+    }
 
     return () => {
       viewRef.current = null;

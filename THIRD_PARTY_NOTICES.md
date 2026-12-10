@@ -9,9 +9,8 @@ licenses; those license grants are not replaced by Purple's MIT license.
 The distributed application bundle incorporates the following packages under
 the GNU Affero General Public License, version 3 or later:
 
-- `@kabelsalat/core`, `@kabelsalat/lib`, and `@kabelsalat/web`
 - `@strudel/core`, `@strudel/draw`, `@strudel/mini`, `@strudel/tonal`,
-  `@strudel/transpiler`, `@strudel/web`, and `@strudel/webaudio`
+  and `@strudel/webaudio`
 - `superdough` and `supradough`
 
 The complete AGPL text is in `LICENSE-AGPL-3.0-or-later`. The exact dependency

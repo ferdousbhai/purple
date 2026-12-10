@@ -6,6 +6,7 @@
  * result formatting for the agent.
  */
 
+import { AGENT_CLIENTS, agentEndpoint } from "./agent-clients.ts";
 import type { AgentCall } from "./agent-link.ts";
 import {
   DEFAULT_HANDLE,
@@ -55,35 +56,7 @@ export const AGENT_INSTRUCTIONS =
   "best ones, not every one.\n\n" +
   "If the first play is blocked, the listener must press PLAY in the tab once.";
 
-/**
- * How each client registers Purple. Clients that speak MCP authorization
- * take the bare endpoint and get their pairing code from an Allow click in
- * the person's browser; the rest need the code in the URL.
- */
-export const AGENT_CLIENTS = [
-  {
-    id: "claude",
-    label: "CLAUDE CODE",
-    needsPairingCode: false,
-    command: (url: string) => `claude mcp add --transport http purple ${url}`,
-  },
-  {
-    id: "codex",
-    label: "CODEX",
-    needsPairingCode: false,
-    command: (url: string) => `codex mcp add purple --url ${url}`,
-  },
-  {
-    id: "other",
-    label: "OTHER",
-    needsPairingCode: true,
-    command: (url: string) => url,
-  },
-] as const;
-
-export function agentEndpoint(origin: string, pairingCode: string | null): string {
-  return pairingCode === null ? `${origin}/mcp` : `${origin}/mcp/${pairingCode}`;
-}
+export { AGENT_CLIENTS, agentEndpoint };
 
 /** How to register, for an agent that has no tab yet. */
 export function pairingGuide(origin: string): string {

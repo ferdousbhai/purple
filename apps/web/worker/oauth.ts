@@ -43,7 +43,7 @@ const PKCE_CHALLENGE = /^[A-Za-z0-9_-]{43,128}$/
 const PKCE_VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/
 const DEFAULT_CLIENT_NAME = 'An MCP client'
 
-export type OAuthEnv = Pick<Env, 'TOKEN_SECRET'>
+type OAuthEnv = Pick<Env, 'TOKEN_SECRET'>
 
 export function isOAuthPath(pathname: string): boolean {
   return (
@@ -55,6 +55,8 @@ export function isOAuthPath(pathname: string): boolean {
     pathname === SERVER_METADATA_PATH
   )
 }
+
+const METADATA_CACHE_HEADERS = { 'Cache-Control': 'public, max-age=3600' }
 
 /** Everything under the OAuth surface except the /authorize page, which is the studio. */
 export async function handleOAuthRequest(
@@ -73,14 +75,14 @@ export async function handleOAuthRequest(
       grant_types_supported: ['authorization_code'],
       code_challenge_methods_supported: ['S256'],
       token_endpoint_auth_methods_supported: ['none'],
-    }, 200)
+    }, 200, METADATA_CACHE_HEADERS)
   }
   if (pathname.startsWith(RESOURCE_METADATA_PATH)) {
     return jsonResponse({
       resource: `${origin}${MCP_PATH}`,
       authorization_servers: [origin],
       bearer_methods_supported: ['header'],
-    }, 200)
+    }, 200, METADATA_CACHE_HEADERS)
   }
   if (request.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed.' }, 405, { Allow: 'POST' })
@@ -220,15 +222,20 @@ async function issueToken(request: Request, env: OAuthEnv): Promise<Response> {
   if (form.get('grant_type') !== 'authorization_code') {
     return oauthError('unsupported_grant_type', 'Only authorization_code is supported.')
   }
-  const grant = await verifySigned(env.TOKEN_SECRET, form.get('code') ?? '', 'code')
   const verifier = form.get('code_verifier') ?? ''
+  if (!PKCE_VERIFIER.test(verifier)) {
+    return oauthError('invalid_grant', 'The authorization code is invalid or expired.')
+  }
+  const [grant, clientHash, expectedChallenge] = await Promise.all([
+    verifySigned(env.TOKEN_SECRET, form.get('code') ?? '', 'code'),
+    sha256Hex(form.get('client_id') ?? ''),
+    pkceChallenge(verifier),
+  ])
   if (
     !grant ||
-    !isFresh(grant) ||
-    grant.get('client') !== await sha256Hex(form.get('client_id') ?? '') ||
+    grant.get('client') !== clientHash ||
     grant.get('redirect_uri') !== (form.get('redirect_uri') ?? '') ||
-    !PKCE_VERIFIER.test(verifier) ||
-    grant.get('challenge') !== await pkceChallenge(verifier)
+    grant.get('challenge') !== expectedChallenge
   ) {
     return oauthError('invalid_grant', 'The authorization code is invalid or expired.')
   }

@@ -2,7 +2,7 @@
  * The pairing panel: Purple's first-run surface. It hands the visitor the one
  * address their agent needs, in whatever form their client expects.
  */
-import { AGENT_CLIENTS } from '@purple/core/agent-tools'
+import { AGENT_CLIENTS } from '@purple/core/agent-clients'
 import { useClipboardCopy } from '@purple/ui/use-clipboard-copy'
 import { useState } from 'react'
 import { agentMcpUrl } from '#/lib/agent-link-storage'

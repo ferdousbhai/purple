@@ -76,7 +76,7 @@ describe('route shell delivery', () => {
     expect(rewrites).toBe(0)
   })
 
-  it('keeps the editor preload on the studio route', async () => {
+  it('keeps the studio preload on the studio route', async () => {
     let removedStudioPreload = false
     const response = await handleAssetRequest(
       new Request('https://soundspurple.com/'),
@@ -89,6 +89,42 @@ describe('route shell delivery', () => {
 
     expect(response.status).toBe(200)
     expect(removedStudioPreload).toBe(false)
+  })
+
+  it('escapes script-closing characters when embedding initial patterns JSON on /patterns', async () => {
+    let embeddedJson: string | null | undefined
+    const response = await handleAssetRequest(
+      documentRequest('https://soundspurple.com/patterns'),
+      spaAssets(),
+      (html, _pathname, initialJson) => {
+        embeddedJson = initialJson
+        return html
+      },
+      async () => ({
+        page: {
+          patterns: [{
+            id: 'Abc_123-xYz9',
+            title: '</script><img onerror=1>',
+            code: 's("bd*4")',
+            handle: null,
+            mood: 'focus',
+            createdAt: 1,
+            likes: 0,
+            dislikes: 0,
+            score: 0,
+            viewerVote: 0,
+          }],
+          nextCursor: null,
+        },
+        setCookie: 'purple_voter=0123456789abcdef0123456789abcdef; Path=/; HttpOnly',
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(embeddedJson).toBeTruthy()
+    expect(embeddedJson).not.toContain('</script>')
+    expect(embeddedJson).toContain('\\u003c/script\\u003e')
+    expect(response.headers.get('Set-Cookie')).toMatch(/^purple_voter=[a-f0-9]{32};/)
   })
 
   it('does not reuse root validators or ranges for transformed route HTML', async () => {

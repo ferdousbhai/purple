@@ -1,17 +1,14 @@
-/* eslint-disable-next-line typescript/triple-slash-reference -- @strudel/web does not publish types; this local ambient declaration is the runtime contract. */
-/// <reference path="./strudel-web.d.ts" />
-
 import { useRef, useCallback, useEffect } from "react";
 import type {
   StrudelHap,
   StrudelPattern,
   StrudelRepl,
-} from "@strudel/web/web.mjs";
+} from "./strudel-runtime";
 import type { EvalResult, SourceRange } from "@purple/core/types";
 import type { ValidationProblem } from "@purple/core/validation";
 import type { SafeStrudelScope } from "./safe-strudel";
 
-type StrudelModule = typeof import("@strudel/web/web.mjs");
+type StrudelModule = typeof import("./strudel-runtime");
 type SafeStrudelModule = typeof import("./safe-strudel");
 type ValidationModule = typeof import("@purple/core/validation");
 
@@ -142,7 +139,7 @@ export function useStrudel(options: StrudelAudioOptions = {}) {
         // activate() has already created and resumed ctx synchronously from the
         // user gesture. Keep parser and engine downloads behind that boundary.
         const [strudel, safeStrudel, pinnedSamples, validation] = await Promise.all([
-          import("@strudel/web/web.mjs"),
+          import("./strudel-runtime"),
           import("./safe-strudel"),
           import("./pinned-samples"),
           import("@purple/core/validation"),
@@ -201,7 +198,9 @@ export function useStrudel(options: StrudelAudioOptions = {}) {
         safeStrudelRef.current = safeStrudel;
         validationRef.current = validation;
         replRef.current = repl;
-        expressionScopeRef.current = safeStrudel.createSafeStrudelScope(strudel);
+        expressionScopeRef.current = safeStrudel.createSafeStrudelScope(
+          strudel.scopeSource(),
+        );
       })();
 
       initPromiseRef.current = promise;

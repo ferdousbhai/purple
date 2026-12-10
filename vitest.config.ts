@@ -8,7 +8,7 @@ export default defineConfig({
       // @strudel/core/repl.mjs imports @kabelsalat/web, which only resolves in
       // a browser bundle. Tests never use the kabelsalat integration.
       "@kabelsalat/web": fileURLToPath(
-        new URL("./test/stubs/kabelsalat-web.mjs", import.meta.url),
+        new URL("./packages/ui/src/kabelsalat-stub.ts", import.meta.url),
       ),
     },
   },

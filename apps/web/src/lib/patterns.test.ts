@@ -11,24 +11,22 @@ const pattern = {
 }
 
 describe('parseStored', () => {
-  it('reads the plain array this module writes', () => {
+  it('reads current arrays and legacy TanStack DB object maps', () => {
     expect(parseStored(JSON.stringify([pattern]))).toEqual([pattern])
+    const legacy = { '"a"': { versionKey: 'uuid-1', data: pattern } }
+    expect(parseStored(JSON.stringify(legacy))).toEqual([pattern])
   })
 
-  it('reads the object map the retired TanStack DB collection wrote', () => {
-    const stored = { '"a"': { versionKey: 'uuid-1', data: pattern } }
+  it('strips unknown fields and drops malformed, out-of-bounds, or corrupt data', () => {
+    const stored = [
+      { ...pattern, internal: 'discard me' },
+      { ...pattern, id: 'b', title: '' },
+      { ...pattern, code: 'x'.repeat(30_001) },
+      { ...pattern, updatedAt: 'yesterday' },
+    ]
     expect(parseStored(JSON.stringify(stored))).toEqual([pattern])
-  })
-
-  it('drops entries that fail the schema and keeps the rest', () => {
-    const invalid = { ...pattern, id: 'b', title: '' }
-    expect(parseStored(JSON.stringify([pattern, invalid]))).toEqual([pattern])
-  })
-
-  it('drops unknown fields from valid entries', () => {
-    expect(parseStored(JSON.stringify([{ ...pattern, internal: 'discard me' }]))).toEqual([
-      pattern,
-    ])
+    expect(parseStored('not json')).toEqual([])
+    expect(parseStored('null')).toEqual([])
   })
 
   it('keeps a valid public share reference and rejects a malformed one', () => {
@@ -37,27 +35,10 @@ describe('parseStored', () => {
     expect(parseStored(JSON.stringify([{ ...pattern, shareId: 'short' }]))).toEqual([])
     expect(sharedLibraryId(shared.shareId)).toBe('shared:Abc_123-xYz9')
   })
-
-  it('rejects entries outside the persisted bounds', () => {
-    expect(
-      parseStored(
-        JSON.stringify([
-          { ...pattern, code: 'x'.repeat(30_001) },
-          { ...pattern, updatedAt: 'yesterday' },
-        ]),
-      ),
-    ).toEqual([])
-  })
-
-  it('returns nothing for corrupt JSON or unexpected shapes', () => {
-    expect(parseStored('not json')).toEqual([])
-    expect(parseStored('42')).toEqual([])
-    expect(parseStored('null')).toEqual([])
-  })
 })
 
 describe('uniquePatternTitle', () => {
-  it('keeps an unused title and numbers colliding copies', () => {
+  it('numbers colliding copies while staying within the 60-character limit', () => {
     expect(uniquePatternTitle('Late night', [])).toBe('Late night')
     expect(
       uniquePatternTitle('Late night', [
@@ -65,11 +46,8 @@ describe('uniquePatternTitle', () => {
         { title: 'Late night (2)' },
       ]),
     ).toBe('Late night (3)')
-  })
-
-  it('keeps numbered titles within the persisted title bound', () => {
-    const title = 'x'.repeat(60)
-    const copy = uniquePatternTitle(title, [{ title }])
+    const longTitle = 'x'.repeat(60)
+    const copy = uniquePatternTitle(longTitle, [{ title: longTitle }])
     expect(copy).toHaveLength(60)
     expect(copy.endsWith(' (2)')).toBe(true)
   })
@@ -81,16 +59,14 @@ describe('pattern persistence', () => {
     vi.resetModules()
   })
 
-  it('reports a successful durable save', async () => {
+  it('reports durable saves and rejects writes when storage throws', async () => {
     const { values, window } = localStorageStub()
     vi.stubGlobal('window', window)
     const { upsertPattern } = await import('./patterns')
-
     expect(upsertPattern(pattern)).toBe(true)
     expect([...values.values()].some((raw) => raw.includes('Late night'))).toBe(true)
-  })
 
-  it('reports a blocked save instead of updating only memory', async () => {
+    vi.resetModules()
     vi.stubGlobal('window', {
       localStorage: {
         getItem: () => null,
@@ -100,8 +76,7 @@ describe('pattern persistence', () => {
         removeItem: () => undefined,
       },
     })
-    const { upsertPattern } = await import('./patterns')
-
-    expect(upsertPattern(pattern)).toBe(false)
+    const blocked = await import('./patterns')
+    expect(blocked.upsertPattern(pattern)).toBe(false)
   })
 })

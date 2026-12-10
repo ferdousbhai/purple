@@ -6,7 +6,7 @@
  */
 
 import { AGENT_LINK_DEFAULT_PORT } from '@purple/core/agent-link'
-import { agentEndpoint } from '@purple/core/agent-tools'
+import { agentEndpoint } from '@purple/core/agent-clients'
 import { jsonText, parseJsonMembers } from '@purple/core/json'
 
 const STORAGE_KEY = 'purple-agent-link'
@@ -19,7 +19,7 @@ export interface AgentLinkSettings {
   local: boolean
 }
 
-export function generateAgentLinkCode(): string {
+function generateAgentLinkCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(10))
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
@@ -49,7 +49,7 @@ export function loadAgentLinkSettings(): AgentLinkSettings {
   return settings
 }
 
-export function saveAgentLinkSettings(settings: AgentLinkSettings): void {
+function saveAgentLinkSettings(settings: AgentLinkSettings): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
   } catch {

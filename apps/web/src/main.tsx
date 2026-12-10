@@ -2,7 +2,7 @@ import { Component, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { installChunkReloadRecovery } from '#/lib/chunk-reload'
 import { purgeLegacyLocalStorage } from '#/lib/legacy-storage'
-import { PurpleApp } from '#/purple-app'
+import { preloadInitialRoute, PurpleApp } from '#/purple-app'
 import './styles.css'
 
 installChunkReloadRecovery()
@@ -36,8 +36,12 @@ class CrashScreen extends Component<{ children: ReactNode }, CrashScreenState> {
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html is missing the #root element.')
 
-createRoot(root).render(
-  <CrashScreen>
-    <PurpleApp />
-  </CrashScreen>,
-)
+void preloadInitialRoute(window.location.pathname)
+  .catch(() => {})
+  .finally(() => {
+    createRoot(root).render(
+      <CrashScreen>
+        <PurpleApp />
+      </CrashScreen>,
+    )
+  })

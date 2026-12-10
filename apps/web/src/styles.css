@@ -1,4 +1,15 @@
-@import '@fontsource-variable/jetbrains-mono/wght.css';
+/* Latin-only subset: every UI string and Strudel pattern uses ASCII/Latin
+   code points (symbols fall back to system monospace). Avoids shipping 4
+   unused script subsets and prevents Vite from base64-inlining cyrillic-ext
+   into index.html. */
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 
 :root {
   --surface: #0c0914;
@@ -137,7 +148,6 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 .pattern-sort button,
 .agent-card h2,
 .library-head,
-.patterns-status,
 .patterns-empty,
 .feedback-form > label > span {
   text-transform: uppercase;
@@ -290,9 +300,11 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 .audio-visualizer canvas { display: block; width: 100%; flex: 1; min-height: 0; height: 0; }
 
 .editor-loading {
-  height: 100%; margin: 0; padding: 12px 16px; overflow: hidden;
-  color: var(--text-dim); font: var(--text-sm)/var(--leading-sm) var(--font-mono); white-space: pre-wrap;
+  height: 100%; margin: 0; padding: 12px 16px; overflow: auto; cursor: text;
+  color: var(--text); font: var(--text-sm)/var(--leading-sm) var(--font-mono); white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
+.editor-loading mark { color: inherit; }
 .cm-editor { height: 100%; font-size: var(--text-sm); background: transparent !important; }
 .cm-editor .cm-scroller { font-family: var(--font-mono); }
 .cm-editor .cm-gutters { background: transparent !important; border-right: 1px solid color-mix(in srgb, var(--accent) 8%, transparent) !important; }
@@ -310,22 +322,6 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 .editor-pane > .error { margin: 12px 16px; }
 
 .session-pane { min-height: 0; background: var(--pane-session); }
-/* While the agent panel's code loads, show its shape instead of an empty pane:
-   a wordmark block, two text lines and the copy key. */
-.session-pane[aria-busy="true"] {
-  padding: 24px;
-  display: flex; flex-direction: column; justify-content: center; gap: 12px;
-}
-.session-pane[aria-busy="true"]::before,
-.session-pane[aria-busy="true"]::after {
-  content: '';
-  display: block;
-  border-radius: var(--r-sm);
-  background: var(--panel-strong);
-  animation: skeleton-pulse 1600ms var(--ease) infinite alternate;
-}
-.session-pane[aria-busy="true"]::before { height: 48px; width: 152px; }
-.session-pane[aria-busy="true"]::after { height: 96px; width: 100%; border-radius: var(--r-lg); }
 @keyframes skeleton-pulse { from { opacity: 0.45; } to { opacity: 1; } }
 
 .sr-only {
@@ -680,11 +676,11 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 .patterns-error { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .patterns-error span { flex: 1; min-width: 0; }
 .patterns-error .chrome { flex: none; color: var(--hot); }
-.patterns-status, .patterns-empty {
+.patterns-empty {
   margin: 64px 0; text-align: center; color: var(--text-dim);
   font: 500 var(--text-xs)/var(--leading-xs) var(--font-mono); letter-spacing: 0.12em;
+  display: grid; justify-items: center; gap: 16px;
 }
-.patterns-empty { display: grid; justify-items: center; gap: 16px; }
 .patterns-empty p { margin: 0; }
 .patterns-empty .primary { text-decoration: none; }
 .pattern-card-grid {
@@ -694,6 +690,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 }
 .pattern-card {
   min-width: 0; overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
   border: 1px solid var(--border); border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--surface) 80%, var(--panel-base));
   transition: border-color var(--t-color), background var(--t-color);
@@ -841,7 +839,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
     transform: none !important;
   }
   .library-popover, .session-popover { animation-name: popover-fade; }
-  .skeleton-line, .session-pane[aria-busy="true"]::before, .session-pane[aria-busy="true"]::after {
+  .skeleton-line {
     animation: none;
   }
 }

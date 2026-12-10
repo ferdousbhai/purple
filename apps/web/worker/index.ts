@@ -15,7 +15,12 @@ import {
   MCP_PATH,
   unauthorizedResponse,
 } from './oauth'
-import { handlePatternRequest } from './patterns'
+import type { SharedPatternPage } from '@purple/core/shared-pattern'
+import {
+  handlePatternRequest,
+  loadInitialPatternsPage,
+  type InitialPatternsResult,
+} from './patterns'
 
 export { AgentLinkSession } from './agent-relay'
 
@@ -31,13 +36,24 @@ const PATTERNS_PATH = '/patterns'
 /** Client-rendered routes served from the studio entry HTML. */
 const APP_ROUTES = new Set([PATTERNS_PATH, AUTHORIZE_PATH])
 const STUDIO_PRELOAD_SELECTOR = 'link[data-purple-studio-preload]'
-const PATTERNS_PRELOAD_ATTRIBUTE = 'data-purple-patterns-preload'
-const PATTERNS_PRELOAD_SELECTOR = `template[${PATTERNS_PRELOAD_ATTRIBUTE}]`
+const ROUTE_PRELOAD_MARKERS = [
+  [PATTERNS_PATH, 'data-purple-patterns-preload'],
+  [AUTHORIZE_PATH, 'data-purple-authorize-preload'],
+] as const
 const PATTERNS_DESCRIPTION =
   'Browse, play, save, and remix public Strudel patterns made with Purple. Listening needs nothing but a browser.'
 
+const PUBLIC_DOC_CACHE_HEADERS = {
+  'Cache-Control': 'public, max-age=3600',
+}
+
 type AssetFetcher = Pick<Fetcher, 'fetch'>
-type HtmlTransformer = (response: Response, pathname: string) => Response
+type HtmlTransformer = (
+  response: Response,
+  pathname: string,
+  initialPatternsJson?: string | null,
+) => Response
+type InitialPatternsLoader = (request: Request) => Promise<InitialPatternsResult | null>
 export default {
   async fetch(request, env): Promise<Response> {
     const redirect = redirectToCanonicalOrigin(request)
@@ -77,13 +93,13 @@ export default {
       )
     }
     if (url.pathname === '/connect/guide') {
-      return textResponse(connectGuide(url.origin), 200)
+      return textResponse(connectGuide(url.origin), 200, PUBLIC_DOC_CACHE_HEADERS)
     }
     if (url.pathname === AGENT_GUIDE_PATH) {
-      return textResponse(agentGuide(url.origin), 200)
+      return textResponse(agentGuide(url.origin), 200, PUBLIC_DOC_CACHE_HEADERS)
     }
     if (url.pathname === AGENT_GUIDE_FULL_PATH) {
-      return textResponse(agentGuideFull(url.origin), 200)
+      return textResponse(agentGuideFull(url.origin), 200, PUBLIC_DOC_CACHE_HEADERS)
     }
     if (url.pathname === FEEDBACK_PATH) {
       return handleFeedbackRequest(request, env)
@@ -91,7 +107,14 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       return handlePatternRequest(request, env)
     }
-    return secureDocument(await handleAssetRequest(request, env.ASSETS))
+    return secureDocument(
+      await handleAssetRequest(
+        request,
+        env.ASSETS,
+        rewriteRoutePreloads,
+        (req) => loadInitialPatternsPage(req, env.PATTERNS_DB).catch(() => null),
+      ),
+    )
   },
 } satisfies ExportedHandler<Env>
 
@@ -99,6 +122,7 @@ export async function handleAssetRequest(
   request: Request,
   assets: AssetFetcher,
   rewriteRouteHtml: HtmlTransformer = rewriteRoutePreloads,
+  loadInitialPatterns?: InitialPatternsLoader,
 ): Promise<Response> {
   const pathname = new URL(request.url).pathname
   if (
@@ -106,11 +130,20 @@ export async function handleAssetRequest(
     (request.method === 'GET' || request.method === 'HEAD')
   ) {
     const entryUrl = new URL(STUDIO_PATH, request.url)
-    const response = await assets.fetch(spaEntryRequest(request, entryUrl))
-    const routeHtml = uncacheableRouteHtml(response)
+    const shouldPreloadPatterns =
+      pathname === PATTERNS_PATH && request.method === 'GET' && loadInitialPatterns !== undefined
+    const [response, initialPatterns] = await Promise.all([
+      assets.fetch(spaEntryRequest(request, entryUrl)),
+      shouldPreloadPatterns ? loadInitialPatterns(request) : Promise.resolve(null),
+    ])
+    const routeHtml = uncacheableRouteHtml(response, initialPatterns?.setCookie)
     return request.method === 'GET' &&
       (response.headers.get('Content-Type') ?? '').toLowerCase().startsWith('text/html')
-      ? rewriteRouteHtml(routeHtml, pathname)
+      ? rewriteRouteHtml(
+          routeHtml,
+          pathname,
+          initialPatterns ? serializeJsonForScript(initialPatterns.page) : null,
+        )
       : routeHtml
   }
   return assets.fetch(request)
@@ -131,7 +164,7 @@ function spaEntryRequest(request: Request, entryUrl: URL): Request {
   return new Request(entryUrl, { headers, method: request.method })
 }
 
-function uncacheableRouteHtml(response: Response): Response {
+function uncacheableRouteHtml(response: Response, setCookie?: string): Response {
   const headers = new Headers(response.headers)
   for (const name of [
     'Accept-Ranges',
@@ -143,6 +176,7 @@ function uncacheableRouteHtml(response: Response): Response {
     headers.delete(name)
   }
   headers.set('Cache-Control', 'no-store')
+  if (setCookie) headers.append('Set-Cookie', setCookie)
   return new Response(response.body, {
     headers,
     status: response.status,
@@ -150,26 +184,42 @@ function uncacheableRouteHtml(response: Response): Response {
   })
 }
 
-function rewriteRoutePreloads(response: Response, pathname: string): Response {
+function rewriteRoutePreloads(
+  response: Response,
+  pathname: string,
+  initialPatternsJson: string | null = null,
+): Response {
   const rewriter = new HTMLRewriter()
     .on(STUDIO_PRELOAD_SELECTOR, {
       element(element) {
         element.remove()
       },
     })
-    .on(PATTERNS_PRELOAD_SELECTOR, {
+  for (const [routePath, attribute] of ROUTE_PRELOAD_MARKERS) {
+    rewriter.on(`template[${attribute}]`, {
       element(element) {
-        const href = element.getAttribute(PATTERNS_PRELOAD_ATTRIBUTE) ?? ''
-        if (pathname !== PATTERNS_PATH || !isScriptAssetPath(href)) {
+        const href = element.getAttribute(attribute) ?? ''
+        if (pathname !== routePath || !isScriptAssetPath(href)) {
           element.remove()
           return
         }
         element.replace(
-          `<link rel="modulepreload" crossorigin href="${href}" data-purple-patterns-preload>`,
+          `<link rel="modulepreload" crossorigin href="${href}" ${attribute}>`,
           { html: true },
         )
       },
     })
+  }
+  if (initialPatternsJson) {
+    rewriter.on('head', {
+      element(element) {
+        element.append(
+          `<script id="purple-initial-patterns" type="application/json">${initialPatternsJson}</script>`,
+          { html: true },
+        )
+      },
+    })
+  }
   const metadata = routeMetadata(pathname)
   if (metadata) {
     rewriter
@@ -222,6 +272,15 @@ function routeMetadata(pathname: string): {
     description: PATTERNS_DESCRIPTION,
     url: `https://${CANONICAL_HOST}${PATTERNS_PATH}`,
   }
+}
+
+function serializeJsonForScript(value: SharedPatternPage): string {
+  return JSON.stringify(value)
+    .replaceAll('<', '\\u003c')
+    .replaceAll('>', '\\u003e')
+    .replaceAll('&', '\\u0026')
+    .replaceAll('\u2028', '\\u2028')
+    .replaceAll('\u2029', '\\u2029')
 }
 
 function isScriptAssetPath(value: string): boolean {

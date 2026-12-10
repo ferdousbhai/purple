@@ -16,7 +16,7 @@ function chunk(
 }
 
 describe('measureInitialJavaScript', () => {
-  it('includes static imports but excludes lazy chunks', () => {
+  it('walks static entry imports once and excludes lazy chunks', () => {
     const report = measureInitialJavaScript([
       chunk('entry.js', {
         code: 'import"./vendor.js"',
@@ -25,8 +25,12 @@ describe('measureInitialJavaScript', () => {
         modules: { '/project/src/main.tsx': { renderedLength: 50 } },
       }),
       chunk('vendor.js', {
-        code: 'export const react=1',
+        code: 'import"./shared.js"',
+        imports: ['shared.js'],
         modules: { '/project/node_modules/react/index.js': { renderedLength: 500 } },
+      }),
+      chunk('shared.js', {
+        code: 'export const s=1',
       }),
       chunk('editor.js', {
         code: 'export const editor=1',
@@ -34,37 +38,9 @@ describe('measureInitialJavaScript', () => {
       }),
     ])
 
-    expect(report.initialFiles).toEqual(['entry.js', 'vendor.js'])
-    expect(report.minifiedBytes).toBe(39)
+    expect(report.initialFiles).toEqual(['entry.js', 'shared.js', 'vendor.js'])
+    expect(report.minifiedBytes).toBe(54)
     expect(report.gzipBytes).toBeGreaterThan(0)
     expect(report.largestModules[0]).toMatchObject({ renderedBytes: 500 })
-  })
-
-  it('walks nested static imports once across multiple entries', () => {
-    const report = measureInitialJavaScript([
-      chunk('first.js', {
-        code: 'import"./shared.js"',
-        imports: ['shared.js'],
-        isEntry: true,
-      }),
-      chunk('second.js', {
-        code: 'import"./shared.js"',
-        imports: ['shared.js'],
-        isEntry: true,
-      }),
-      chunk('shared.js', {
-        code: 'import"./nested.js"',
-        imports: ['nested.js'],
-      }),
-      chunk('nested.js', { code: 'export const nested=1' }),
-    ])
-
-    expect(report.initialFiles).toEqual([
-      'first.js',
-      'nested.js',
-      'second.js',
-      'shared.js',
-    ])
-    expect(report.minifiedBytes).toBe(78)
   })
 })

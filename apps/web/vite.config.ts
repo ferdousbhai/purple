@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { defineConfig } from 'vite'
 import viteReact from '@vitejs/plugin-react'
@@ -11,6 +12,15 @@ const INITIAL_JAVASCRIPT_GZIP_BUDGET = 80 * 1024
 
 export default defineConfig({
   server: { port: 3000 },
+  resolve: {
+    alias: {
+      // @strudel/core imports SalatRepl from @kabelsalat/web only for
+      // compileKabel(), which Purple's safe expression language never exposes.
+      '@kabelsalat/web': fileURLToPath(
+        new URL('../../packages/ui/src/kabelsalat-stub.ts', import.meta.url),
+      ),
+    },
+  },
   build: {
     // The hosted document embeds the one application stylesheet. Keeping CSS
     // out of lazy-chunk metadata prevents Vite from requesting that deleted

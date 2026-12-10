@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./agent-clients": "./src/agent-clients.ts",
     "./agent-link": "./src/agent-link.ts",
     "./agent-tools": "./src/agent-tools.ts",
     "./error": "./src/error.ts",

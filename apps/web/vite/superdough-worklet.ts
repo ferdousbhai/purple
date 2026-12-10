@@ -16,13 +16,12 @@ const EMBEDDED_WORKLET =
  * blocked and are not exposed by Purple's safe expression language.
  */
 /** Superdough's package directory, resolved through @purple/ui's dependency
- * chain: @strudel/web -> @strudel/webaudio -> superdough. */
+ * chain: @strudel/webaudio -> superdough. */
 function superdoughPackageRoot(): string {
   const fromUi = createRequire(
     fileURLToPath(new URL("../../../packages/ui/package.json", import.meta.url)),
   );
-  const web = fromUi.resolve("@strudel/web");
-  const webaudio = createRequire(web).resolve("@strudel/webaudio");
+  const webaudio = fromUi.resolve("@strudel/webaudio");
   const entry = createRequire(webaudio).resolve("superdough");
   // The entry is dist/index.mjs; subpath imports live at the package root.
   return path.join(entry.slice(0, entry.lastIndexOf("/superdough/")), "superdough");

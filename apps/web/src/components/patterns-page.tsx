@@ -1,10 +1,13 @@
 import {
   DEFAULT_HANDLE,
+  parseSharedPatternPage,
   type PatternSort,
   type PatternVote,
   type PatternVoteResult,
   type SharedPattern,
+  type SharedPatternPage,
 } from '@purple/core/shared-pattern'
+import type { JsonValue } from '@purple/core/json'
 import { FEED_TRACK_MS, MOODS, moodLabel } from '@purple/core/moods'
 import type { QueueSection, SectionQueue } from '@purple/ui/use-section-queue'
 import { AudioVisualizer } from '@purple/ui/audio-visualizer'
@@ -38,7 +41,7 @@ function feedTrack(pattern: SharedPattern): QueueSection {
   return { code: pattern.code, title: pattern.title, durationMs: FEED_TRACK_MS }
 }
 
-export interface PatternsPageProps {
+interface PatternsPageProps {
   focusOnMount?: boolean
   navigate?: NavigateInApp
   /** Owned by the route so audio survives navigation between pages. */
@@ -47,11 +50,13 @@ export interface PatternsPageProps {
 
 export function PatternsPage({ focusOnMount, navigate, session }: PatternsPageProps) {
   const { playback, queue } = session
+  const [initialPage] = useState(readInitialPatternsPage)
+  const skipInitialFetchRef = useRef(initialPage !== null)
   const [sort, setSort] = useState<PatternSort>('fresh')
   const [mood, setMood] = useState<string | null>(null)
-  const [patterns, setPatterns] = useState<SharedPattern[]>([])
-  const [nextCursor, setNextCursor] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [patterns, setPatterns] = useState<SharedPattern[]>(() => initialPage?.patterns ?? [])
+  const [nextCursor, setNextCursor] = useState<string | null>(() => initialPage?.nextCursor ?? null)
+  const [loading, setLoading] = useState(() => initialPage === null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -80,6 +85,14 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
   }, [focusOnMount])
 
   useEffect(() => {
+    clearInitialPatternsPage()
+  }, [])
+
+  useEffect(() => {
+    if (skipInitialFetchRef.current) {
+      skipInitialFetchRef.current = false
+      return
+    }
     const controller = new AbortController()
     setLoading(true)
     setLoadingMore(false)
@@ -484,6 +497,31 @@ function ThumbIcon({ down = false }: { down?: boolean }) {
       />
     </svg>
   )
+}
+
+let cachedInitialPatterns: SharedPatternPage | null | undefined
+
+function readInitialPatternsPage(): SharedPatternPage | null {
+  if (cachedInitialPatterns !== undefined) return cachedInitialPatterns
+  const element = document.getElementById('purple-initial-patterns')
+  const text = element?.textContent
+  if (!text) {
+    cachedInitialPatterns = null
+    return null
+  }
+  try {
+    const parsed: JsonValue = JSON.parse(text)
+    cachedInitialPatterns = parseSharedPatternPage(parsed)
+    return cachedInitialPatterns
+  } catch {
+    cachedInitialPatterns = null
+    return null
+  }
+}
+
+function clearInitialPatternsPage(): void {
+  cachedInitialPatterns = null
+  document.getElementById('purple-initial-patterns')?.remove()
 }
 
 function formatDate(value: number): string {

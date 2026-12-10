@@ -122,5 +122,5 @@ one shown under `AGENT`).
 ## Licensing
 
 Purple-authored source is MIT licensed. Production bundles also incorporate
-AGPL-3.0-or-later Strudel and Kabelsalat components. See
-`THIRD_PARTY_NOTICES.md` and `LICENSE-AGPL-3.0-or-later` for details.
+AGPL-3.0-or-later Strudel components. See `THIRD_PARTY_NOTICES.md` and
+`LICENSE-AGPL-3.0-or-later` for details.

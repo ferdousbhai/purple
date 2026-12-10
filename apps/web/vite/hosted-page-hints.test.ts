@@ -49,9 +49,7 @@ describe('hosted page hints', () => {
     expect(html).toContain(
       '<link rel="modulepreload" crossorigin href="/assets/purple-studio-Dd81xG0W.js" data-purple-studio-preload>',
     )
-    expect(html).toContain(
-      '<link rel="modulepreload" crossorigin href="/assets/pattern-editor-BqVqDLu4.js" data-purple-studio-preload>',
-    )
+    expect(html).not.toContain('pattern-editor')
     expect(html).toContain(
       '<link rel="modulepreload" crossorigin href="/assets/playback-flow-Play123.js" data-purple-studio-preload>',
     )
@@ -70,6 +68,9 @@ describe('hosted page hints', () => {
     expect(html).toContain(
       '<template data-purple-patterns-preload="/assets/patterns-page-Page123.js"></template>',
     )
+    expect(html).toContain(
+      '<template data-purple-authorize-preload="/assets/agent-authorize-Auth123.js"></template>',
+    )
     expect(html.indexOf('data-purple-studio-preload')).toBeLessThan(html.indexOf('</head>'))
   })
 
@@ -86,17 +87,17 @@ describe('hosted page hints', () => {
     expect(inlined.html).not.toContain('rel="stylesheet"')
   })
 
-  it('normalizes module paths before identifying the editor entry', () => {
+  it('normalizes module paths before identifying route chunks', () => {
     const html = addRouteResourceHints(
       BUILT_HTML,
       [
-        chunk('assets/purple-studio-Dd81xG0W.js', '/repo/apps/web/src/components/purple-studio.tsx'),
-        chunk('assets/pattern-editor-Abc_123.js', 'C:\\repo\\packages\\ui\\src\\pattern-editor.tsx?source'),
+        chunk('assets/purple-studio-Dd81xG0W.js', 'C:\\repo\\apps\\web\\src\\components\\purple-studio.tsx?source'),
         chunk('assets/patterns-page-Page123.js', '/repo/apps/web/src/components/patterns-page.tsx'),
+        chunk('assets/agent-authorize-Auth123.js', '/repo/apps/web/src/components/agent-authorize.tsx'),
       ],
     )
 
-    expect(html).toContain('href="/assets/pattern-editor-Abc_123.js"')
+    expect(html).toContain('href="/assets/purple-studio-Dd81xG0W.js"')
   })
 
   it('fails the build when a hinted asset cannot be identified safely', () => {
@@ -107,9 +108,9 @@ describe('hosted page hints', () => {
       BUILT_HTML,
       [
         chunk('assets/purple-studio-Dd81xG0W.js', '/repo/apps/web/src/components/purple-studio.tsx'),
-        chunk('../pattern-editor.js', '/repo/packages/ui/src/pattern-editor.tsx'),
+        chunk('../patterns-page.js', '/repo/apps/web/src/components/patterns-page.tsx'),
       ],
-    )).toThrow('Unexpected pattern editor chunk path')
+    )).toThrow('Unexpected patterns page chunk path')
     expect(() => inlineHostedStylesheet('<head></head>', [])).toThrow(
       'Expected one hosted stylesheet, found 0.',
     )
@@ -141,5 +142,6 @@ function studioChunks(): HostedChunkInput[] {
       chunk('assets/patterns-page-Page123.js', '/repo/apps/web/src/components/patterns-page.tsx'),
       { imports: ['assets/index-Entry123.js', 'assets/patterns-Patterns123.js'] },
     ),
+    chunk('assets/agent-authorize-Auth123.js', '/repo/apps/web/src/components/agent-authorize.tsx'),
   ]
 }

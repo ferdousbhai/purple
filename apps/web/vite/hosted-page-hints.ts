@@ -1,11 +1,12 @@
 import type { Plugin } from 'vite'
 import { readFile } from 'node:fs/promises'
 
-const EDITOR_MODULE_SUFFIX = '/packages/ui/src/pattern-editor.tsx'
+const AUTHORIZE_MODULE_SUFFIX = '/apps/web/src/components/agent-authorize.tsx'
 const PATTERNS_MODULE_SUFFIX = '/apps/web/src/components/patterns-page.tsx'
 const STUDIO_MODULE_SUFFIX = '/apps/web/src/components/purple-studio.tsx'
 const PRELOAD_MARKER = 'data-purple-studio-preload'
 const PATTERNS_PRELOAD_MARKER = 'data-purple-patterns-preload'
+const AUTHORIZE_PRELOAD_MARKER = 'data-purple-authorize-preload'
 const INLINE_STYLE_MARKER = 'data-purple-hosted-styles'
 const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 
@@ -47,44 +48,43 @@ export function addRouteResourceHints(
     STUDIO_MODULE_SUFFIX,
     'purple-studio',
   )
-  const editorChunk = findRouteChunk(
-    chunks,
-    'pattern editor',
-    EDITOR_MODULE_SUFFIX,
-    'pattern-editor',
-  )
   const patternsChunk = findRouteChunk(
     chunks,
     'patterns page',
     PATTERNS_MODULE_SUFFIX,
     'patterns-page',
   )
-  const existingFiles = referencedScriptFiles(html)
-  const studioDependencies = studioChunk.imports.filter(
-    (fileName) => !existingFiles.has(fileName),
+  const authorizeChunk = findRouteChunk(
+    chunks,
+    'authorize page',
+    AUTHORIZE_MODULE_SUFFIX,
+    'agent-authorize',
   )
-  const moduleFiles = [...new Set([
-    ...studioDependencies,
-    studioChunk.fileName,
-    editorChunk.fileName,
-  ])]
-  moduleFiles.forEach(assertScriptAssetPath)
-  const preloads = moduleFiles.map(
+  const existingFiles = referencedScriptFiles(html)
+  const routeFiles = (chunk: HostedChunkInput) => {
+    const files = [...new Set([
+      ...chunk.imports.filter((fileName) => !existingFiles.has(fileName)),
+      chunk.fileName,
+    ])]
+    files.forEach(assertScriptAssetPath)
+    return files
+  }
+  // CodeMirror stays out of head preloads so it never competes with startup
+  // scripts; the editor chunk prefetches on hover and loads on interaction.
+  const preloads = routeFiles(studioChunk).map(
     (fileName) => `<link rel="modulepreload" crossorigin href="/${fileName}" ${PRELOAD_MARKER}>`,
   )
-  const patternsFiles = [...new Set([
-    ...patternsChunk.imports.filter((fileName) => !existingFiles.has(fileName)),
-    patternsChunk.fileName,
-  ])]
-  patternsFiles.forEach(assertScriptAssetPath)
   // These inert markers let the Worker activate only the hints appropriate
-  // for /patterns without sending gallery JavaScript to studio visitors.
-  const patternsHints = patternsFiles.map(
+  // for secondary routes without sending their JavaScript to studio visitors.
+  const patternsHints = routeFiles(patternsChunk).map(
     (fileName) => `<template ${PATTERNS_PRELOAD_MARKER}="/${fileName}"></template>`,
+  )
+  const authorizeHints = routeFiles(authorizeChunk).map(
+    (fileName) => `<template ${AUTHORIZE_PRELOAD_MARKER}="/${fileName}"></template>`,
   )
   return html.replace(
     '</head>',
-    `    ${[...preloads, ...patternsHints].join('\n    ')}\n  </head>`,
+    `    ${[...preloads, ...patternsHints, ...authorizeHints].join('\n    ')}\n  </head>`,
   )
 }
 

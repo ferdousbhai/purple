@@ -1,8 +1,8 @@
 import type { SourceRange } from '@purple/core/types'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type HTMLAttributes } from 'react'
 
 /** Merge the engine's active ranges into ordered, non-overlapping spans. */
-export function mergeSourceRanges(
+function mergeSourceRanges(
   ranges: readonly SourceRange[],
   length: number,
 ): SourceRange[] {
@@ -23,11 +23,14 @@ export function mergeSourceRanges(
  * A pattern's code with the notes that are sounding lit up, as the studio
  * editor does. Renders only when the lit ranges change, not every frame.
  */
-export function PlayingCode(props: {
+export function PlayingCode({
+  code,
+  getActiveSourceRanges,
+  ...preProps
+}: {
   code: string
   getActiveSourceRanges: () => readonly SourceRange[]
-}) {
-  const { code, getActiveSourceRanges } = props
+} & HTMLAttributes<HTMLPreElement>) {
   const [ranges, setRanges] = useState<SourceRange[]>([])
 
   useEffect(() => {
@@ -57,7 +60,7 @@ export function PlayingCode(props: {
   parts.push(code.slice(cursor))
 
   return (
-    <pre>
+    <pre {...preProps}>
       {parts.map((part, index) =>
         part instanceof Object ? (
           <mark className="cm-playback-highlight" key={part.from}>{part.lit}</mark>

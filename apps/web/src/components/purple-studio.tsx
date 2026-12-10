@@ -4,11 +4,12 @@ import {
   validatePatternTitle,
   validatePatternCode,
 } from '@purple/core/pattern'
-import { describeValidationProblem } from '@purple/core/validation'
 import { SHOWCASE_PATTERNS, type ShowcasePattern } from '@purple/core/showcase-patterns'
-import type { SharedPattern } from '@purple/core/shared-pattern'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { isShareId, type SharedPattern } from '@purple/core/shared-pattern'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { AgentCard } from './agent-card'
 import { InternalLink, type NavigateInApp } from './internal-link'
+import { PlayingCode } from './playing-code'
 import {
   loadSessionPattern,
   flushSessionPattern,
@@ -19,7 +20,6 @@ import {
   upsertPattern,
   usePatterns,
 } from '#/lib/patterns'
-import { syncSharedPatternUrl } from '#/lib/public-patterns'
 import { answerStudioPings } from '#/lib/studio-presence'
 import {
   agentLinkSocketUrl,
@@ -42,13 +42,10 @@ import {
 import { SessionBar } from './session-bar'
 import { useFeedbackDialog } from './use-feedback-dialog'
 
+const loadPatternEditor = () => import('@purple/ui/pattern-editor')
 const PatternEditor = lazy(async () => {
-  const editor = await import('@purple/ui/pattern-editor')
+  const editor = await loadPatternEditor()
   return { default: editor.PatternEditor }
-})
-const AgentCard = lazy(async () => {
-  const card = await import('./agent-card')
-  return { default: card.AgentCard }
 })
 const ShareDialog = lazy(async () => {
   const share = await import('./share-dialog')
@@ -59,28 +56,47 @@ const LIBRARY_WRITE_ERROR =
   'This browser could not update the library. Allow site data and try again.'
 
 function DeferredPatternEditor(props: PatternEditorProps) {
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    // Let the shell and transport paint before requesting CodeMirror. Playback
-    // does not depend on the editor chunk and remains usable in the meantime.
-    const frame = requestAnimationFrame(() => setReady(true))
-    return () => cancelAnimationFrame(frame)
-  }, [])
+  const [active, setActive] = useState(false)
+  const clickCoordsRef = useRef<{ x: number; y: number } | null>(null)
+  const prefetch = () => {
+    void loadPatternEditor()
+  }
+  const activate = (coords: { x: number; y: number } | null = null) => {
+    clickCoordsRef.current = coords
+    setActive(true)
+  }
 
-  const fallback = (
-    <pre aria-label="Pattern editor loading" className="editor-loading">
-      {props.code}
-    </pre>
+  const previewProps = {
+    'aria-label': 'Pattern code',
+    className: 'editor-loading',
+    tabIndex: 0,
+    onPointerEnter: prefetch,
+    onPointerDown: (event: ReactPointerEvent<HTMLPreElement>) =>
+      activate({ x: event.clientX, y: event.clientY }),
+    onFocus: () => activate(),
+  }
+  const preview = props.playbackHighlightActive ? (
+    <PlayingCode
+      {...previewProps}
+      code={props.code}
+      getActiveSourceRanges={props.getActiveSourceRanges}
+    />
+  ) : (
+    <pre {...previewProps}>{props.code}</pre>
   )
-  if (!ready) return fallback
+  if (!active) return preview
   return (
-    <Suspense fallback={fallback}>
-      <PatternEditor {...props} />
+    <Suspense fallback={preview}>
+      <PatternEditor
+        {...props}
+        autoFocus
+        initialCursorCoords={clickCoordsRef.current}
+      />
     </Suspense>
   )
 }
 
-export interface PurpleStudioProps {
+interface PurpleStudioProps {
   focusOnMount?: boolean
   navigate?: NavigateInApp
   /** Owned by the route so audio survives navigation between pages. */
@@ -185,6 +201,7 @@ export function PurpleStudio({
       // the pattern lands unaudited and play-time errors stay the net.
       const problems = await playback.validatePattern(nextCode)
       if (problems !== null && problems.length > 0) {
+        const { describeValidationProblem } = await import('@purple/core/validation')
         return {
           committed: false,
           problems: problems.map(describeValidationProblem),
@@ -199,15 +216,21 @@ export function PurpleStudio({
       return { committed: true }
     },
     queueSet: async (sections) => {
-      const problems: string[] = []
+      const foundBySection: Array<{ index: number; problems: NonNullable<Awaited<ReturnType<typeof playback.validatePattern>>> }> = []
       for (const [index, section] of sections.entries()) {
         // Null means the engine is not up yet; play-time errors stay the net.
         const found = await playback.validatePattern(section.code)
-        for (const problem of found ?? []) {
-          problems.push(`Section ${index + 1}: ${describeValidationProblem(problem)}`)
+        if (found && found.length > 0) foundBySection.push({ index, problems: found })
+      }
+      if (foundBySection.length > 0) {
+        const { describeValidationProblem } = await import('@purple/core/validation')
+        return {
+          queued: false,
+          problems: foundBySection.flatMap(({ index, problems }) =>
+            problems.map((problem) => `Section ${index + 1}: ${describeValidationProblem(problem)}`),
+          ),
         }
       }
-      if (problems.length > 0) return { queued: false, problems }
       const opening = sections[0]
       if (opening) {
         // Show the set's opening at once; the rest follow as they come in.
@@ -365,14 +388,21 @@ export function PurpleStudio({
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key === '.') {
+      if (!(event.ctrlKey || event.metaKey)) return
+      if (event.key === '.') {
         event.preventDefault()
         playback.stop()
+      } else if (
+        event.key === 'Enter' &&
+        !(event.target instanceof Element && event.target.closest('dialog, .cm-editor'))
+      ) {
+        event.preventDefault()
+        void playback.play(codeRef.current)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [playback.stop])
+  }, [playback.play, playback.stop])
 
   useEffect(() => {
     if (!libraryOpen) return
@@ -621,14 +651,12 @@ export function PurpleStudio({
         </section>
 
         {agentPanelOpen ? (
-          <Suspense fallback={<aside className="session-pane" aria-busy="true" />}>
-            <AgentCard
-              code={agentLink.code}
-              linked={agentLinked}
-              mobile={isPhoneWidth}
-              onClose={() => setAgentPanelOpen(false)}
-            />
-          </Suspense>
+          <AgentCard
+            code={agentLink.code}
+            linked={agentLinked}
+            mobile={isPhoneWidth}
+            onClose={() => setAgentPanelOpen(false)}
+          />
         ) : null}
       </div>
     </main>
@@ -694,4 +722,19 @@ function randomStarter(): ShowcasePattern {
 
 function transportLabel(state: WebPlayback['playbackState']): string {
   return isTransportActive(state) ? '■ STOP' : '▶ PLAY'
+}
+
+/** Put the share link in the address bar, or clear it, without remounting the studio. */
+function syncSharedPatternUrl(id: string | null): void {
+  if (window.location.pathname !== '/') return
+  if (id !== null && !isShareId(id)) return
+  const url = new URL(window.location.href)
+  if (id) url.searchParams.set('s', id)
+  else url.searchParams.delete('s')
+  const next = `${url.pathname}${url.search}`
+  const current = `${window.location.pathname}${window.location.search}`
+  if (next !== current) window.history.replaceState(window.history.state, '', next)
+  document.title = id
+    ? 'Shared Strudel Pattern | Purple'
+    : 'Purple: AI Music Production with Strudel'
 }

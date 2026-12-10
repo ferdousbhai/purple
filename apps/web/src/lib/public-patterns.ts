@@ -71,7 +71,7 @@ export async function createSharedPattern(
 }
 
 /** Visitor-facing reason a public publish failed. */
-export function sharePublishError(
+function sharePublishError(
   status: number,
   serverMessage: string | null,
 ): string {
@@ -82,21 +82,6 @@ export function sharePublishError(
   if (status === 403) return 'Bot protection expired or failed. Please retry.'
   if (serverMessage) return serverMessage
   return 'Purple could not reach the public pattern service.'
-}
-
-/** Put the share link in the address bar, or clear it, without remounting the studio. */
-export function syncSharedPatternUrl(id: string | null): void {
-  if (window.location.pathname !== '/') return
-  if (id !== null && !isShareId(id)) return
-  const url = new URL(window.location.href)
-  if (id) url.searchParams.set('s', id)
-  else url.searchParams.delete('s')
-  const next = `${url.pathname}${url.search}`
-  const current = `${window.location.pathname}${window.location.search}`
-  if (next !== current) window.history.replaceState(window.history.state, '', next)
-  document.title = id
-    ? 'Shared Strudel Pattern | Purple'
-    : 'Purple: AI Music Production with Strudel'
 }
 
 export async function voteForPattern(

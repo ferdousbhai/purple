@@ -9,6 +9,13 @@ interface AudioVisualizerProps {
 /** Observe the master mix without adding another audio route or React renders per frame. */
 export function AudioVisualizer({ active, getAnalyser }: AudioVisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const activeRef = useRef(active);
+  const restartRef = useRef<(() => void) | null>(null);
+  activeRef.current = active;
+
+  useEffect(() => {
+    restartRef.current?.();
+  }, [active]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -41,7 +48,7 @@ export function AudioVisualizer({ active, getAnalyser }: AudioVisualizerProps) {
       if (!width || !height) return;
       // The engine initializes after a user gesture and can replace its context.
       // Resolve the tap each frame, rather than retaining a stale analyser.
-      const current = active && !document.hidden && !motion.matches
+      const current = activeRef.current && !document.hidden && !motion.matches
         ? getAnalyser()
         : null;
       if (current !== analyser) {
@@ -108,10 +115,11 @@ export function AudioVisualizer({ active, getAnalyser }: AudioVisualizerProps) {
       cancelAnimationFrame(frame);
       draw();
       // No simulated motion in silence, hidden tabs, or reduced-motion mode.
-      if (active && !document.hidden && !motion.matches) {
+      if (activeRef.current && !document.hidden && !motion.matches) {
         frame = requestAnimationFrame(tick);
       }
     };
+    restartRef.current = restart;
     const refreshColors = () => {
       const styles = getComputedStyle(canvas);
       accent = styles.getPropertyValue("--accent").trim() || "#c77dff";
@@ -122,8 +130,9 @@ export function AudioVisualizer({ active, getAnalyser }: AudioVisualizerProps) {
       gradient.addColorStop(1, accent);
       restart();
     };
-    const observer = new ResizeObserver(() => {
-      const bounds = canvas.getBoundingClientRect();
+    const observer = new ResizeObserver((entries) => {
+      const bounds = entries.at(-1)?.contentRect;
+      if (!bounds) return;
       width = bounds.width;
       height = bounds.height;
       plotWidth = Math.max(0, width - inset * 2);
@@ -151,6 +160,7 @@ export function AudioVisualizer({ active, getAnalyser }: AudioVisualizerProps) {
     document.addEventListener("visibilitychange", restart);
     motion.addEventListener("change", restart);
     return () => {
+      restartRef.current = null;
       cancelAnimationFrame(frame);
       observer.disconnect();
       themeObserver.disconnect();
@@ -158,7 +168,7 @@ export function AudioVisualizer({ active, getAnalyser }: AudioVisualizerProps) {
       document.removeEventListener("visibilitychange", restart);
       motion.removeEventListener("change", restart);
     };
-  }, [active, getAnalyser]);
+  }, [getAnalyser]);
 
   return (
     <figure className={`audio-visualizer ${active ? "active" : "idle"}`} aria-label="Audio visualization">

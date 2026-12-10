@@ -11,13 +11,13 @@ Local-first browser studio where the visitor's own MCP agent writes and plays St
 - `apps/web/worker/index.ts`, `apps/web/worker/http.ts`, `apps/web/worker/feedback.ts`, and `apps/web/worker/patterns.ts`: Worker routing, feedback, public patterns, and votes
 - `apps/web/vite/superdough-worklet.ts`: same-origin AudioWorklet emission
 - `packages/core/src/`: dependency-free Strudel reference, starter patterns, parsing, validation, and transitions
-- `packages/core/src/agent-link.ts`, `packages/core/src/agent-tools.ts`, and `packages/core/src/mcp-server.ts`: agent wire protocol, the shared MCP tool surface and JSON-RPC server, and the instructions that teach a continuous set; `agentGuide`, `agentGuideFull`, and `connectGuide` generate `/llms.txt`, `/llms-full.txt`, and `/connect/guide` (served by the Worker, listed in `runWorkerFirst`)
+- `packages/core/src/agent-clients.ts`, `packages/core/src/agent-link.ts`, `packages/core/src/agent-tools.ts`, and `packages/core/src/mcp-server.ts`: client registration commands, agent wire protocol, the shared MCP tool surface and JSON-RPC server, and the instructions that teach a continuous set; `agentGuide`, `agentGuideFull`, and `connectGuide` generate `/llms.txt`, `/llms-full.txt`, and `/connect/guide` (served by the Worker, listed in `runWorkerFirst`)
 - `apps/web/worker/agent-relay.ts`: hosted MCP endpoint and the Durable Object pairing an agent with its tab
 - `apps/web/worker/oauth.ts` and `apps/web/src/components/agent-authorize.tsx`: MCP authorization with the browser as the authenticator, and the Allow page
 - `packages/agent-bridge/src/`: purple-mcp, the optional fully offline stdio bridge
 - `packages/ui/src/use-agent-link.ts`: browser WebSocket client answering agent requests
-- `packages/ui/src/use-web-mcp.ts`: WebMCP, the same tools (minus `share_pattern`) registered on the studio page via `document.modelContext` and run through the same handlers
-- `packages/ui/src/safe-strudel.ts`: allowlisted Strudel interpreter
+- `packages/ui/src/use-web-mcp.ts` and `packages/ui/src/web-mcp-register.ts`: WebMCP, the same tools (minus `share_pattern`) lazy-loaded when `document.modelContext` is present and run through the same handlers
+- `packages/ui/src/safe-strudel.ts` and `packages/ui/src/strudel-runtime.ts`: allowlisted Strudel interpreter and direct Strudel runtime composition without `@strudel/transpiler`
 - `packages/ui/src/use-playback.ts`: playback, crossfades, and derived transport state
 - `packages/core/src/set.ts` and `packages/ui/src/use-section-queue.ts`: the `queue_set` wire shape and the queue that plays a set, or the public feed, through unattended
 - `packages/core/src/moods.ts`, `packages/core/src/seed-patterns.ts`, and `scripts/seed-patterns.mjs`: the mood list, the seeded gallery, and the generator for the seed migration

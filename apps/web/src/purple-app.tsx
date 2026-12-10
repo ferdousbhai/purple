@@ -6,29 +6,52 @@ import { isTransportActive, usePlayback } from '@purple/ui/use-playback'
 import { useSectionQueue } from '@purple/ui/use-section-queue'
 import {
   lazy,
+  startTransition,
   Suspense,
   type ReactNode,
   useCallback,
   useEffect,
   useState,
 } from 'react'
+import type { AgentAuthorize as AgentAuthorizeComponent } from '#/components/agent-authorize'
 import { InternalLink, type NavigateInApp } from '#/components/internal-link'
+import type { PatternsPage as PatternsPageComponent } from '#/components/patterns-page'
+import type { PurpleStudio as PurpleStudioComponent } from '#/components/purple-studio'
 import { WEB_AUDIO_OPTIONS } from '#/lib/playback'
 import { useNow, type StudioSession } from '#/lib/session'
-import { fetchSharedPattern } from '#/lib/public-patterns'
 
-const PurpleStudio = lazy(async () => {
+let loadedStudio: typeof PurpleStudioComponent | null = null
+let loadedPatterns: typeof PatternsPageComponent | null = null
+let loadedAuthorize: typeof AgentAuthorizeComponent | null = null
+
+const loadStudio = async () => {
   const studio = await import('#/components/purple-studio')
+  loadedStudio = studio.PurpleStudio
   return { default: studio.PurpleStudio }
-})
-const PatternsPage = lazy(async () => {
+}
+const loadPatterns = async () => {
   const patterns = await import('#/components/patterns-page')
+  loadedPatterns = patterns.PatternsPage
   return { default: patterns.PatternsPage }
-})
-const AgentAuthorize = lazy(async () => {
+}
+const loadAuthorize = async () => {
   const authorize = await import('#/components/agent-authorize')
+  loadedAuthorize = authorize.AgentAuthorize
   return { default: authorize.AgentAuthorize }
-})
+}
+
+const LazyPurpleStudio = lazy(loadStudio)
+const LazyPatternsPage = lazy(loadPatterns)
+const LazyAgentAuthorize = lazy(loadAuthorize)
+
+/** Resolve the initial route chunk before mounting React so already-preloaded
+ * chunks render synchronously without triggering React's 300 ms Suspense
+ * fallback throttle. */
+export async function preloadInitialRoute(pathname: string): Promise<void> {
+  if (pathname === '/') await loadStudio()
+  else if (pathname === '/patterns') await loadPatterns()
+  else if (pathname === '/authorize') await loadAuthorize()
+}
 
 function StudioRoute(props: {
   id: string | null
@@ -44,7 +67,8 @@ function StudioRoute(props: {
   useEffect(() => {
     if (!id || !isShareId(id)) return
     const controller = new AbortController()
-    void fetchSharedPattern(id, controller.signal)
+    void import('#/lib/public-patterns')
+      .then(({ fetchSharedPattern }) => fetchSharedPattern(id, controller.signal))
       .then(setPattern)
       .catch((reason: Error) => {
         if (reason.name === 'AbortError') return
@@ -65,9 +89,20 @@ function StudioRoute(props: {
   if (id && !pattern) {
     return <BootShell label="LOADING PATTERN…" />
   }
+  if (loadedStudio) {
+    const Studio = loadedStudio
+    return (
+      <Studio
+        focusOnMount
+        navigate={props.navigate}
+        session={props.session}
+        sharedPattern={pattern ?? undefined}
+      />
+    )
+  }
   return (
     <Suspense fallback={<BootShell label="LOADING STUDIO…" />}>
-      <PurpleStudio
+      <LazyPurpleStudio
         focusOnMount
         navigate={props.navigate}
         session={props.session}
@@ -126,16 +161,30 @@ function AppRoute(props: {
     )
   }
   if (props.route.pathname === '/authorize') {
+    if (loadedAuthorize) {
+      const Authorize = loadedAuthorize
+      return <Authorize search={props.route.search} />
+    }
     return (
       <Suspense fallback={<BootShell label="LOADING…" />}>
-        <AgentAuthorize search={props.route.search} />
+        <LazyAgentAuthorize search={props.route.search} />
       </Suspense>
     )
   }
   if (props.route.pathname === '/patterns') {
+    if (loadedPatterns) {
+      const Patterns = loadedPatterns
+      return (
+        <Patterns
+          focusOnMount
+          navigate={props.navigate}
+          session={props.session}
+        />
+      )
+    }
     return (
       <Suspense fallback={<BootShell label="LOADING PATTERNS…" />}>
-        <PatternsPage
+        <LazyPatternsPage
           focusOnMount
           navigate={props.navigate}
           session={props.session}
@@ -174,7 +223,7 @@ export function PurpleApp() {
     if (nextHref !== `${window.location.pathname}${window.location.search}`) {
       window.history.pushState(null, '', nextHref)
     }
-    setRoute(currentBrowserRoute())
+    startTransition(() => setRoute(currentBrowserRoute()))
     window.scrollTo({ top: 0 })
   }, [])
 

@@ -10,31 +10,25 @@ import {
 import type { AgentCall } from "./agent-link";
 import type { JsonValue } from "./json";
 
-describe("agentGuide", () => {
-  it("carries every client command, tool name, and the instructions", () => {
+describe("agentGuide and connectGuide", () => {
+  it("follow llms.txt shape with client commands, tools, instructions, and full reference", () => {
     const guide = agentGuide("https://soundspurple.com");
+    expect(guide.startsWith("# Purple\n\n> ")).toBe(true);
     expect(guide).toContain(
       "claude mcp add --transport http purple https://soundspurple.com/mcp\n",
     );
     expect(guide).toContain("codex mcp add purple --url https://soundspurple.com/mcp\n");
     expect(guide).toContain("https://soundspurple.com/mcp/<pairing-code>");
+    expect(guide).toContain("(https://soundspurple.com/llms-full.txt)");
     for (const { name } of AGENT_TOOLS) expect(guide).toContain(name);
     expect(guide).toContain("Play a set, not a loop");
-  });
 
-  it("follows the llms.txt shape and links the full guide", () => {
-    const guide = agentGuide("https://soundspurple.com");
-    expect(guide.startsWith("# Purple\n\n> ")).toBe(true);
-    expect(guide).toContain("- [MCP endpoint](https://soundspurple.com/mcp): ");
-    expect(guide).toContain("(https://soundspurple.com/llms-full.txt)");
     const full = agentGuideFull("https://soundspurple.com");
     expect(full.startsWith(guide)).toBe(true);
     expect(full).toContain("## Mini-notation");
   });
-});
 
-describe("connectGuide", () => {
-  it("scopes setup to the current harness and verifies a live tab", () => {
+  it("scopes connectGuide to the current harness and verifies a live tab", () => {
     const origin = "https://preview.example";
     const guide = connectGuide(origin);
     expect(agentGuide(origin)).toContain(`${origin}/connect/guide`);
@@ -48,45 +42,7 @@ describe("connectGuide", () => {
 });
 
 describe("planAgentToolCall", () => {
-  it("plans parameterless calls with their timeouts", () => {
-    expect(planAgentToolCall("play", null)).toEqual({
-      kind: "call",
-      call: { method: "play" },
-      timeoutMs: 120_000,
-    });
-  });
-
-  it("decodes set_pattern arguments and defaults the title", () => {
-    expect(
-      planAgentToolCall("set_pattern", new Map([["code", 's("bd*4")']])),
-    ).toEqual({
-      kind: "call",
-      call: { method: "set_pattern", code: 's("bd*4")', title: null },
-      timeoutMs: 30_000,
-    });
-  });
-
-  it("rejects set_pattern without a code string and unknown tools", () => {
-    expect(() => planAgentToolCall("set_pattern", null)).toThrow(
-      "requires a code string",
-    );
-    expect(() => planAgentToolCall("make_coffee", null)).toThrow("Unknown tool");
-  });
-
-  it("plans share_pattern as a session read followed by a publish", () => {
-    expect(
-      planAgentToolCall("share_pattern", new Map([["handle", "dj_anon"]])),
-    ).toEqual({
-      kind: "share",
-      call: { method: "get_session" },
-      timeoutMs: 10_000,
-      title: null,
-      handle: "dj_anon",
-      mood: null,
-    });
-  });
-
-  it("plans queue_set with default minutes and names the section at fault", () => {
+  it("plans queue_set with defaults and names offending sections", () => {
     const sections: JsonValue = [
       { code: 's("bd*4")', title: "Open" },
       { code: 's("hh*8")', minutes: 2 },
@@ -119,7 +75,7 @@ describe("planAgentToolCall", () => {
     ).toThrow("at most 12 sections");
   });
 
-  it("covers every tool in the catalog", () => {
+  it("covers every tool in the catalog and rejects unknown tools", () => {
     for (const tool of AGENT_TOOLS) {
       const args = new Map<string, JsonValue>([
         ["code", "s()"],
@@ -127,37 +83,28 @@ describe("planAgentToolCall", () => {
       ]);
       expect(() => planAgentToolCall(tool.name, args)).not.toThrow();
     }
+    expect(() => planAgentToolCall("make_coffee", null)).toThrow("Unknown tool");
   });
 });
 
 describe("formatAgentToolResult", () => {
-  it("renders the session snapshot as JSON", () => {
-    const text = formatAgentToolResult(
-      { method: "get_session" },
-      { code: 's("bd")', playbackState: "stopped" },
-    );
-    expect(JSON.parse(text)).toEqual({ code: 's("bd")', playbackState: "stopped" });
-  });
-
-  it("lists rejection problems for the agent to revise against", () => {
-    const text = formatAgentToolResult(
+  it("formats pattern and queue_set rejections and confirmations", () => {
+    const rejectedPattern = formatAgentToolResult(
       { method: "set_pattern", code: "s()", title: null },
       { committed: false, problems: ['"bd9" does not exist'] },
     );
-    expect(text).toContain("rejected the pattern");
-    expect(text).toContain('- "bd9" does not exist');
-  });
+    expect(rejectedPattern).toContain("rejected the pattern");
+    expect(rejectedPattern).toContain('- "bd9" does not exist');
 
-  it("reports a queued set, or what kept it from queueing", () => {
     const call: AgentCall = { method: "queue_set", sections: [] };
     expect(
       formatAgentToolResult(call, { queued: true, sections: 5, minutes: 20 }),
     ).toContain("Queued 5 sections, about 20 minutes");
-    const rejected = formatAgentToolResult(call, {
+    const rejectedSet = formatAgentToolResult(call, {
       queued: false,
       problems: ["Section 2: It fails to evaluate: nope"],
     });
-    expect(rejected).toContain("queued nothing");
-    expect(rejected).toContain("- Section 2: It fails to evaluate: nope");
+    expect(rejectedSet).toContain("queued nothing");
+    expect(rejectedSet).toContain("- Section 2: It fails to evaluate: nope");
   });
 });

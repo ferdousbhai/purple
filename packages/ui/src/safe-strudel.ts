@@ -46,8 +46,8 @@ const EVENT_MULTIPLIER_CALLS = new Set([
 
 /**
  * Purple intentionally supports a focused Strudel expression language, not
- * arbitrary JavaScript. Every identifier below is supplied by @strudel/web;
- * browser globals never enter the interpreter's scope.
+ * arbitrary JavaScript. Every identifier below is supplied by Strudel's
+ * runtime modules; browser globals never enter the interpreter's scope.
  */
 const SAFE_GLOBALS = new Set([
   "add",
