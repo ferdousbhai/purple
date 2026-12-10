@@ -35,14 +35,14 @@
     "acorn": "^8.19.0"
   },
   "peerDependencies": {
-    "react": "^19.2.0"
+    "react": "^19.3.0"
   },
   "devDependencies": {
     "@strudel/core": "1.2.6",
     "@strudel/mini": "1.2.6",
     "@strudel/tonal": "1.2.6",
-    "@types/react": "~19.2.18",
-    "react": "~19.2.9",
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
     "typescript": "^7.0.2"
   }
 }

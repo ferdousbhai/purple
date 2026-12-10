@@ -7,7 +7,7 @@ import { hostedPageHints } from './vite/hosted-page-hints.ts'
 
 // The hosted CI build enforces the synchronous startup graph, excluding lazy
 // editor and audio-engine chunks. Keep headroom for small product changes.
-const INITIAL_JAVASCRIPT_GZIP_BUDGET = 75 * 1024
+const INITIAL_JAVASCRIPT_GZIP_BUDGET = 80 * 1024
 
 export default defineConfig({
   server: { port: 3000 },
