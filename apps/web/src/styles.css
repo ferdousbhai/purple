@@ -121,6 +121,10 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
   flex-direction: column;
   overflow: hidden;
   position: relative;
+}
+
+.studio-shell,
+.patterns-shell {
   background-image:
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
@@ -629,10 +633,6 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 .patterns-shell {
   min-height: 100vh;
   min-height: 100dvh;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 24px 24px;
 }
 .patterns-topbar { position: sticky; top: 0; z-index: var(--z-sticky); }
 .patterns-topbar .brand { color: inherit; text-decoration: none; }

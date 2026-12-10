@@ -10,7 +10,7 @@ import type { QueueSection, SectionQueue } from '@purple/ui/use-section-queue'
 import { AudioVisualizer } from '@purple/ui/audio-visualizer'
 import { PurpleMark } from '@purple/ui/purple-mark'
 import { PlayingCode } from './playing-code'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { InternalLink, type NavigateInApp } from './internal-link'
 import { unlockMediaChannel } from '#/lib/media-channel'
 import {
@@ -21,12 +21,8 @@ import {
 } from '#/lib/patterns'
 import type { StudioSession } from '#/lib/session'
 import { SessionBar } from './session-bar'
+import { useFeedbackDialog } from './use-feedback-dialog'
 import { fetchPatternPage, voteForPattern } from '#/lib/public-patterns'
-
-const FeedbackDialog = lazy(async () => {
-  const feedback = await import('./feedback-dialog')
-  return { default: feedback.FeedbackDialog }
-})
 
 const PATTERN_DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
@@ -61,7 +57,7 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
   const [loadError, setLoadError] = useState(false)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [votePending, setVotePending] = useState<Set<string>>(() => new Set())
-  const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const feedback = useFeedbackDialog(playback.error)
   const [requestedCode, setRequestedCode] = useState<string | null>(null)
   const loadMoreControllerRef = useRef<AbortController | null>(null)
   const mainRef = useRef<HTMLElement | null>(null)
@@ -272,7 +268,7 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
           <button
             className="chrome feedback-trigger"
             aria-haspopup="dialog"
-            onClick={() => setFeedbackOpen(true)}
+            onClick={feedback.open}
           >
             FEEDBACK
           </button>
@@ -283,15 +279,7 @@ export function PatternsPage({ focusOnMount, navigate, session }: PatternsPagePr
       </header>
 
       <SessionBar session={session} />
-
-      {feedbackOpen ? (
-        <Suspense fallback={null}>
-          <FeedbackDialog
-            onClose={() => setFeedbackOpen(false)}
-            playbackError={playback.error}
-          />
-        </Suspense>
-      ) : null}
+      {feedback.dialog}
 
       <section className="patterns-content">
         <header className="patterns-intro">

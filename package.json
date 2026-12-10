@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@oxlint/plugins": "1.97.0",
-    "jscpd": "4.0.5",
+    "jscpd": "5.4.3",
     "oxlint": "1.97.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

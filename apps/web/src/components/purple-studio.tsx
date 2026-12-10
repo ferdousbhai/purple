@@ -40,6 +40,7 @@ import {
   type StudioSession,
 } from '#/lib/session'
 import { SessionBar } from './session-bar'
+import { useFeedbackDialog } from './use-feedback-dialog'
 
 const PatternEditor = lazy(async () => {
   const editor = await import('@purple/ui/pattern-editor')
@@ -48,10 +49,6 @@ const PatternEditor = lazy(async () => {
 const AgentCard = lazy(async () => {
   const card = await import('./agent-card')
   return { default: card.AgentCard }
-})
-const FeedbackDialog = lazy(async () => {
-  const feedback = await import('./feedback-dialog')
-  return { default: feedback.FeedbackDialog }
 })
 const ShareDialog = lazy(async () => {
   const share = await import('./share-dialog')
@@ -104,7 +101,7 @@ export function PurpleStudio({
   const isPhoneWidth = usePhoneWidth()
   const [agentPanelOpen, setAgentPanelOpen] = useState(() => !isPhoneWidth)
   const [libraryOpen, setLibraryOpen] = useState(false)
-  const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const feedback = useFeedbackDialog(playback.error)
   const [shareOpen, setShareOpen] = useState(false)
   const [libraryWasCleared, setLibraryWasCleared] = useState(false)
   const [patternStorageError, setPatternStorageError] = useState<string | null>(null)
@@ -448,7 +445,7 @@ export function PurpleStudio({
             aria-haspopup="dialog"
             onClick={() => {
               setLibraryOpen(false)
-              setFeedbackOpen(true)
+              feedback.open()
             }}
           >
             FEEDBACK
@@ -483,15 +480,7 @@ export function PurpleStudio({
       </header>
 
       <SessionBar session={session} />
-
-      {feedbackOpen ? (
-        <Suspense fallback={null}>
-          <FeedbackDialog
-            onClose={() => setFeedbackOpen(false)}
-            playbackError={playback.error}
-          />
-        </Suspense>
-      ) : null}
+      {feedback.dialog}
 
       {shareOpen ? (
         <Suspense fallback={null}>
