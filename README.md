@@ -1,5 +1,9 @@
 # Purple
 
+> **Retired on 2026-12-11.** Purple is no longer developed and `soundspurple.com` has
+> been taken down. Google Flow Music covers conversational AI music creation better
+> than browser-synthesized Strudel. The code stays here as history.
+
 Purple is a local-first browser studio for making music with Strudel. Your own
 coding agent writes the patterns; the tab plays them, and you can inspect, edit,
 and save every one.
